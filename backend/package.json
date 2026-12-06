@@ -1,0 +1,26 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "API Midigen : animations et montages (benjamingibert.com)",
+  "main": "server.js",
+  "scripts": {
+    "dev-start": "node --watch --env-file=./env/.env server.js",
+    "start": "node server.js",
+    "create-admin": "node --env-file=./env/.env scripts/createAdminUser.js"
+  },
+  "author": "Benjamin Gibert",
+  "license": "ISC",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.2",
+    "multer": "^2.5.0"
+  }
+}

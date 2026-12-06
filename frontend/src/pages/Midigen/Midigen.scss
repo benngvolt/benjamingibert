@@ -1,15 +1,14 @@
-@use '../../utils/mixins' as *;
-
-// Interface de l'outil Midigen : noir et blanc, filets d'un pixel, petites capitales espacées,
-// inversion blanc/noir au survol — même vocabulaire que le menu de l'accueil du site.
+// Interface de l'outil Midigen : noir et blanc, filets d'un pixel, comme le reste du site.
+// Deux écrans : le choix du modèle, puis l'atelier (barre, scène + lecture, réglages).
 .midigen {
     --bg: #000;
     --ink: #fff;
-    --muted: rgba(255, 255, 255, 0.5);
-    --line: rgba(255, 255, 255, 0.2); // séparateurs internes
-    --line-field: rgba(255, 255, 255, 0.38); // contours des champs et boutons
-    --line-frame: rgba(255, 255, 255, 0.7); // cadre du panneau
-    --ease: 0.25s ease;
+    --text: rgba(255, 255, 255, 0.82);
+    --muted: rgba(255, 255, 255, 0.52);
+    --line: rgba(255, 255, 255, 0.14);
+    --line-field: rgba(255, 255, 255, 0.32);
+    --line-frame: rgba(255, 255, 255, 0.7);
+    --ease: 0.2s ease;
     color-scheme: dark;
 
     box-sizing: border-box;
@@ -17,16 +16,12 @@
     min-height: 100vh;
     margin: 0;
     background: var(--bg);
-    color: var(--ink);
+    color: var(--text);
     font-family: 'Montserrat', system-ui, sans-serif;
     font-weight: 300;
-    font-size: 12.5px;
-    line-height: 1.6;
-    letter-spacing: 0.03em;
-    display: grid;
-    gap: 20px;
-    // Le fond occupe tout l'écran ; le contenu reste centré, limité à 1240px.
-    padding: 20px max(20px, calc((100vw - 1240px) / 2));
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
 
     * {
         box-sizing: border-box;
@@ -37,39 +32,167 @@
         color: var(--bg);
     }
 
-    @media only screen and (min-width: 900px) {
-        grid-template-columns: minmax(0, 1fr) 340px;
-        align-items: start;
-        gap: 28px;
-        padding-top: 28px;
-        padding-bottom: 28px;
-    }
-
     :focus-visible {
         outline: 1px solid var(--ink);
-        outline-offset: 3px;
+        outline-offset: 2px;
     }
 
-    // ---------- Scène ----------
+    // ---------- Choix du modèle ----------
+
+    &_picker {
+        min-height: 100vh;
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 32px 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 28px;
+
+        header {
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0 0 6px;
+            color: var(--ink);
+            font-size: 15px;
+            font-weight: 300;
+            letter-spacing: 0.32em;
+            text-transform: uppercase;
+        }
+
+        p {
+            margin: 0;
+            color: var(--muted);
+        }
+    }
+
+    &_cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+
+        @media only screen and (min-width: 600px) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        @media only screen and (min-width: 1000px) {
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+        }
+    }
+
+    &_card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 0 0 14px;
+        border: 1px solid var(--line-field);
+        background: var(--bg);
+        color: var(--text);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color var(--ease), transform var(--ease);
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 3 / 4;
+            border-bottom: 1px solid var(--line);
+            margin-bottom: 6px;
+        }
+
+        strong {
+            padding: 0 12px;
+            color: var(--ink);
+            font-size: 11px;
+            font-weight: 400;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+        }
+
+        span {
+            padding: 0 12px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        &:hover,
+        &:focus-visible {
+            border-color: var(--ink);
+            transform: translateY(-2px);
+        }
+    }
+
+    // ---------- Atelier ----------
+
+    &_workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'bar' 'view' 'panel';
+
+        &[hidden] {
+            display: none;
+        }
+
+        // Sur grand écran tout tient dans la fenêtre : seuls les réglages défilent.
+        @media only screen and (min-width: 900px) {
+            height: 100vh;
+            height: 100dvh;
+            grid-template-columns: minmax(0, 1fr) 300px;
+            grid-template-rows: auto minmax(0, 1fr);
+            grid-template-areas: 'bar bar' 'view panel';
+        }
+    }
+
+    &_bar {
+        grid-area: bar;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 14px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--line);
+    }
+
+    &_tabs {
+        width: min(100%, 560px);
+    }
+
+    &_actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-left: auto;
+    }
+
+    &_view {
+        grid-area: view;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+    }
 
     &_stage {
-        background: var(--bg);
-        height: min(62vh, 820px);
+        flex: 1 1 auto;
+        height: 62vh;
+        min-height: 0;
         display: flex;
         align-items: center;
         justify-content: center;
         overflow: hidden;
         position: relative;
+        margin: 12px 12px 0;
 
         @media only screen and (min-width: 900px) {
-            height: min(86vh, 900px);
-            position: sticky;
-            top: 28px;
+            height: auto;
         }
 
-        // La taille exacte de cette boîte est calculée en JS (voir Midigen.js) : plus fiable entre
-        // navigateurs que de compter sur aspect-ratio + auto-sizing en flexbox pour le letterboxing.
-        // Le filet marque les limites exactes de l'image exportée.
+        // La taille exacte de cette boîte est calculée en JS (voir Midigen.jsx) : plus fiable entre
+        // navigateurs que aspect-ratio + auto-sizing en flexbox. Le filet marque les limites de l'image exportée.
         &Box {
             position: relative;
             display: block;
@@ -80,7 +203,7 @@
                 content: '';
                 position: absolute;
                 inset: 0;
-                border: 1px solid rgba(255, 255, 255, 0.28);
+                border: 1px solid rgba(255, 255, 255, 0.24);
                 pointer-events: none;
             }
 
@@ -91,20 +214,49 @@
         }
     }
 
+    &_empty {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 16px;
+        text-align: center;
+
+        p {
+            margin: 0;
+            color: var(--muted);
+        }
+    }
+
+    &_drop {
+        position: fixed;
+        inset: 10px;
+        z-index: 10;
+        display: grid;
+        place-items: center;
+        border: 1px dashed var(--ink);
+        background: rgba(0, 0, 0, 0.86);
+        color: var(--ink);
+        pointer-events: none;
+    }
+
     &_recbadge {
         position: absolute;
-        top: 14px;
-        left: 14px;
+        top: 10px;
+        left: 10px;
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        padding: 5px 12px 5px 10px;
+        padding: 3px 10px 3px 8px;
         border: 1px solid var(--line-frame);
         background: var(--bg);
         color: var(--ink);
         font-size: 10px;
-        font-weight: 400;
-        letter-spacing: 0.2em;
+        letter-spacing: 0.18em;
         text-transform: uppercase;
 
         &::before {
@@ -117,43 +269,37 @@
         }
     }
 
-    // ---------- Panneau ----------
-
-    &_panel {
-        border: 1px solid var(--line-frame);
-        border-radius: 6px;
-        padding: 26px 22px;
-        @include Column;
-        gap: 22px;
-
-        h1 {
-            margin: 0;
-            font-size: 13px;
-            font-weight: 300;
-            letter-spacing: 0.26em;
-            text-transform: uppercase;
-        }
-    }
-
-    &_lede {
-        margin: 8px 0 0;
-        color: var(--muted);
+    &_status {
+        margin: 8px 12px 0;
+        text-align: center;
         font-size: 11px;
-        letter-spacing: 0.06em;
+        color: var(--muted);
     }
 
     // ---------- Lecture ----------
 
     &_transport {
-        display: grid;
-        grid-template-columns: auto 1fr;
-        gap: 16px;
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
+        gap: 12px;
+        padding: 10px 12px 12px;
+    }
+
+    &_scrub {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+
+    &_formats {
+        width: 132px;
     }
 
     &_play {
-        width: 46px;
-        height: 46px;
+        flex: none;
+        width: 32px;
+        height: 32px;
+        padding: 0;
         border-radius: 50%;
         border: 1px solid var(--line-field);
         background: transparent;
@@ -169,8 +315,8 @@
         }
 
         svg {
-            width: 16px;
-            height: 16px;
+            width: 11px;
+            height: 11px;
         }
 
         @media (hover: hover) and (pointer: fine) {
@@ -182,15 +328,9 @@
         }
     }
 
-    &_scrubwrap {
-        display: grid;
-        gap: 2px;
-    }
-
     &_time {
-        font-size: 10.5px;
+        font-size: 11px;
         color: var(--muted);
-        letter-spacing: 0.14em;
         font-variant-numeric: tabular-nums;
     }
 
@@ -200,7 +340,7 @@
         -webkit-appearance: none;
         appearance: none;
         width: 100%;
-        height: 20px;
+        height: 16px;
         margin: 0;
         background: transparent;
         cursor: pointer;
@@ -217,9 +357,9 @@
 
         &::-webkit-slider-thumb {
             -webkit-appearance: none;
-            width: 11px;
-            height: 11px;
-            margin-top: -5px;
+            width: 10px;
+            height: 10px;
+            margin-top: -4.5px;
             border: 0;
             border-radius: 50%;
             background: var(--ink);
@@ -227,8 +367,8 @@
         }
 
         &::-moz-range-thumb {
-            width: 11px;
-            height: 11px;
+            width: 10px;
+            height: 10px;
             border: 0;
             border-radius: 50%;
             background: var(--ink);
@@ -251,33 +391,25 @@
         }
     }
 
-    // ---------- Boutons : cellules qui s'inversent au survol ----------
-
-    &_row {
-        @include Row;
-        gap: 8px;
-        flex-wrap: wrap;
-    }
+    // ---------- Boutons ----------
 
     &_btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
-        min-height: 42px;
-        padding: 0 16px;
+        gap: 6px;
+        min-height: 28px;
+        padding: 0 11px;
         border: 1px solid var(--line-field);
-        border-radius: 0;
+        border-radius: 3px;
         background: transparent;
         color: var(--ink);
         font: inherit;
-        font-size: 10.5px;
+        font-size: 11px;
         font-weight: 400;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        text-align: center;
+        white-space: nowrap;
         cursor: pointer;
-        flex: 1 1 auto;
+        position: relative;
         transition: background-color var(--ease), color var(--ease), border-color var(--ease);
 
         &:disabled {
@@ -285,12 +417,21 @@
             cursor: not-allowed;
         }
 
+        &:focus-within {
+            outline: 1px solid var(--ink);
+            outline-offset: 2px;
+        }
+
         @media (hover: hover) and (pointer: fine) {
             &:hover:not(:disabled) {
-                background: var(--ink);
-                color: var(--bg);
                 border-color: var(--ink);
+                background: rgba(255, 255, 255, 0.12);
             }
+        }
+
+        &--ghost {
+            border-color: transparent;
+            color: var(--muted);
         }
 
         &--primary {
@@ -300,32 +441,72 @@
 
             @media (hover: hover) and (pointer: fine) {
                 &:hover:not(:disabled) {
-                    background: transparent;
-                    color: var(--ink);
-                    border-color: var(--line-frame);
+                    background: rgba(255, 255, 255, 0.82);
                 }
             }
         }
 
-        &--rec {
-            border-color: var(--line-frame);
-        }
-
         &--recOn {
-            background: var(--ink);
-            color: var(--bg);
-            border-color: var(--ink);
             animation: midigenPulse 1.6s ease-in-out infinite;
         }
+    }
+
+    // Champ fichier invisible mais toujours accessible au clavier.
+    &_fileInput {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    // ---------- Panneau de réglages ----------
+
+    &_panel {
+        grid-area: panel;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: 0;
+        padding: 14px;
+        border-top: 1px solid var(--line);
+
+        @media only screen and (min-width: 900px) {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            border-top: 0;
+            border-left: 1px solid var(--line);
+        }
+
+        > * {
+            flex: none;
+        }
+    }
+
+    &_intro h2 {
+        margin: 0 0 2px;
+        color: var(--ink);
+        font-size: 11px;
+        font-weight: 400;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
     }
 
     &_info {
         margin: 0;
         font-size: 11px;
-        line-height: 1.7;
         color: var(--muted);
-        letter-spacing: 0.04em;
         overflow-wrap: anywhere;
+    }
+
+    &_files {
+        display: grid;
+        gap: 6px;
+    }
+
+    &_reset {
+        align-self: center;
     }
 
     // ---------- Fichiers importés ----------
@@ -336,14 +517,15 @@
         padding: 0;
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 4px;
 
         li {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 3px 4px 3px 10px;
+            gap: 4px;
+            padding: 0 2px 0 8px;
             border: 1px solid var(--line-field);
+            border-radius: 3px;
             font-size: 11px;
             max-width: 100%;
 
@@ -351,23 +533,20 @@
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
-                max-width: 220px;
+                max-width: 210px;
             }
 
             button {
                 border: 0;
                 background: none;
                 color: var(--muted);
-                font-size: 15px;
-                font-weight: 300;
+                font-size: 14px;
                 line-height: 1;
                 cursor: pointer;
-                padding: 3px 6px;
-                transition: color var(--ease), background-color var(--ease);
+                padding: 3px 5px;
 
                 &:hover {
-                    color: var(--bg);
-                    background: var(--ink);
+                    color: var(--ink);
                 }
             }
         }
@@ -375,9 +554,9 @@
 
     // ---------- Sections repliables ----------
 
-    details {
+    &_section {
         border-top: 1px solid var(--line);
-        padding-top: 16px;
+        padding-top: 8px;
     }
 
     summary {
@@ -387,9 +566,10 @@
         cursor: pointer;
         list-style: none;
         padding: 2px 0;
-        font-size: 10.5px;
+        color: var(--ink);
+        font-size: 10px;
         font-weight: 400;
-        letter-spacing: 0.24em;
+        letter-spacing: 0.18em;
         text-transform: uppercase;
         user-select: none;
 
@@ -399,11 +579,9 @@
 
         &::after {
             content: '+';
-            font-size: 15px;
-            font-weight: 200;
+            font-size: 14px;
             letter-spacing: 0;
             color: var(--muted);
-            transition: color var(--ease);
         }
 
         &:hover::after {
@@ -419,58 +597,53 @@
 
     &_fields {
         display: grid;
-        gap: 20px;
-        margin-top: 20px;
+        gap: 10px;
+        padding: 10px 0 4px;
     }
 
     &_field {
         display: grid;
-        gap: 6px;
+        gap: 2px;
 
         > span {
             display: flex;
             justify-content: space-between;
             align-items: baseline;
-            gap: 12px;
-            font-size: 10px;
-            font-weight: 400;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
-            color: var(--muted);
+            gap: 10px;
+            font-size: 11.5px;
 
             b {
-                color: var(--ink);
+                color: var(--muted);
                 font-weight: 300;
-                letter-spacing: 0.06em;
+                white-space: nowrap;
                 font-variant-numeric: tabular-nums;
             }
+        }
 
-            // Libellé + précision (ex. tempo détecté) : la précision passe sur sa propre ligne.
-            > span small {
-                display: block;
-                margin-top: 2px;
-                font-size: 10px;
-                letter-spacing: 0.08em;
-                text-transform: none;
-            }
+        small {
+            color: var(--muted);
+            font-size: 10.5px;
         }
     }
 
-    // Choix à trois cellules (format) : la cellule active est inversée.
+    // Choix en cellules (modèle, format, options) : la cellule active est inversée.
     &_seg {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
         border: 1px solid var(--line-field);
+        border-radius: 3px;
+        overflow: hidden;
 
         button {
             border: 0;
             background: transparent;
-            color: var(--ink);
+            color: var(--text);
             font: inherit;
             font-size: 11px;
             font-weight: 400;
-            letter-spacing: 0.14em;
-            padding: 11px 4px;
+            min-height: 26px;
+            padding: 0 4px;
             cursor: pointer;
             transition: background-color var(--ease), color var(--ease);
 
@@ -478,31 +651,24 @@
                 border-left: 1px solid var(--line-field);
             }
 
+            &:focus-visible {
+                outline-offset: -3px;
+            }
+
+            &:disabled {
+                cursor: not-allowed;
+                opacity: 0.4;
+            }
+
             @media (hover: hover) and (pointer: fine) {
-                &:hover {
+                &:hover:not(:disabled) {
                     background: rgba(255, 255, 255, 0.14);
                 }
             }
 
-            &[aria-pressed='true'],
-            &[aria-selected='true'] {
+            &[aria-pressed='true'] {
                 background: var(--ink);
                 color: var(--bg);
-            }
-        }
-
-        // Onglets Notes / Irisation : deux cellules, libellé en capitales espacées.
-        &--tabs {
-            grid-template-columns: none;
-            grid-auto-flow: column;
-            grid-auto-columns: minmax(0, 1fr);
-
-            button {
-                font-size: 10px;
-                letter-spacing: 0.14em;
-                padding-left: 2px;
-                padding-right: 2px;
-                text-transform: uppercase;
             }
         }
     }
@@ -513,14 +679,13 @@
         appearance: none;
         width: 100%;
         font: inherit;
-        font-size: 12px;
-        letter-spacing: 0.04em;
-        padding: 10px 12px;
+        font-size: 11.5px;
+        height: 28px;
+        padding: 0 8px;
         border: 1px solid var(--line-field);
-        border-radius: 0;
+        border-radius: 3px;
         background-color: transparent;
         color: var(--ink);
-        transition: border-color var(--ease);
 
         &:hover,
         &:focus {
@@ -534,137 +699,108 @@
     }
 
     select {
-        padding-right: 34px;
+        padding-right: 26px;
         cursor: pointer;
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1'/%3E%3C/svg%3E");
         background-repeat: no-repeat;
-        background-position: right 12px center;
+        background-position: right 9px center;
     }
 
-    // ---------- Cases à cocher : un carré, plein quand activé ----------
+    input[type='checkbox'] {
+        -webkit-appearance: none;
+        appearance: none;
+        flex: none;
+        width: 13px;
+        height: 13px;
+        margin: 0;
+        border: 1px solid var(--line-field);
+        border-radius: 2px;
+        background: transparent;
+        cursor: pointer;
+
+        &:hover {
+            border-color: var(--ink);
+        }
+
+        &:checked {
+            background: var(--ink);
+            border-color: var(--ink);
+            box-shadow: inset 0 0 0 2.5px var(--bg);
+        }
+    }
+
+    input[type='color'] {
+        -webkit-appearance: none;
+        appearance: none;
+        flex: none;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 1px solid var(--line-field);
+        background: none;
+        cursor: pointer;
+
+        &::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        &::-webkit-color-swatch {
+            border: 0;
+        }
+
+        &::-moz-color-swatch {
+            border: 0;
+        }
+    }
 
     &_check {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 9px;
         font-size: 11.5px;
-        letter-spacing: 0.05em;
         cursor: pointer;
+    }
 
-        input[type='checkbox'] {
-            -webkit-appearance: none;
-            appearance: none;
-            flex: none;
-            width: 14px;
-            height: 14px;
-            margin: 0;
-            border: 1px solid var(--line-field);
-            background: transparent;
-            cursor: pointer;
-            transition: background-color var(--ease), border-color var(--ease);
+    &_color {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11.5px;
+        cursor: pointer;
+    }
 
-            &:hover {
-                border-color: var(--ink);
-            }
-
-            &:checked {
-                background: var(--ink);
-                border-color: var(--ink);
-                box-shadow: inset 0 0 0 2.5px var(--bg);
-            }
-        }
+    &_palette {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
     }
 
     // ---------- Pistes ----------
 
     &_tracks {
         list-style: none;
-        margin: 18px 0 0;
+        margin: 0;
         padding: 0;
         display: grid;
-        gap: 12px;
+        gap: 8px;
 
         &_item {
             display: grid;
-            grid-template-columns: auto 18px 1fr;
-            gap: 14px;
+            grid-template-columns: auto auto 1fr;
+            gap: 9px;
             align-items: center;
             font-size: 11.5px;
-
-            input[type='checkbox'] {
-                -webkit-appearance: none;
-                appearance: none;
-                width: 14px;
-                height: 14px;
-                margin: 0;
-                border: 1px solid var(--line-field);
-                background: transparent;
-                cursor: pointer;
-
-                &:checked {
-                    background: var(--ink);
-                    border-color: var(--ink);
-                    box-shadow: inset 0 0 0 2.5px var(--bg);
-                }
-            }
+            overflow-wrap: anywhere;
 
             input[type='color'] {
-                -webkit-appearance: none;
-                appearance: none;
-                width: 18px;
-                height: 18px;
-                padding: 0;
-                border: 1px solid var(--line-field);
-                background: none;
-                cursor: pointer;
-
-                &::-webkit-color-swatch-wrapper {
-                    padding: 0;
-                }
-
-                &::-webkit-color-swatch {
-                    border: 0;
-                }
-
-                &::-moz-color-swatch {
-                    border: 0;
-                }
+                width: 16px;
+                height: 16px;
             }
 
             small {
                 color: var(--muted);
                 font-size: 10.5px;
                 margin-left: 4px;
-            }
-        }
-    }
-
-    // Jeu de couleurs de l'irisation : une pastille par couleur.
-    &_palette {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-
-        input[type='color'] {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 34px;
-            height: 34px;
-            padding: 0;
-            border: 1px solid var(--line-field);
-            background: none;
-            cursor: pointer;
-
-            &::-webkit-color-swatch-wrapper {
-                padding: 0;
-            }
-
-            &::-webkit-color-swatch {
-                border: 0;
-            }
-
-            &::-moz-color-swatch {
-                border: 0;
             }
         }
     }
@@ -685,7 +821,7 @@
         opacity: 1;
     }
     50% {
-        opacity: 0.35;
+        opacity: 0.45;
     }
 }
 
@@ -693,5 +829,9 @@
     .midigen_recbadge::before,
     .midigen_btn--recOn {
         animation: none;
+    }
+
+    .midigen_card {
+        transition: none;
     }
 }

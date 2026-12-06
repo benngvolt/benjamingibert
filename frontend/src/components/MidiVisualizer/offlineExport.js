@@ -10,6 +10,8 @@ import { renderFrame } from '../../lib/midi/renderFrame';
 import { renderIris } from '../../lib/midi/renderIris';
 import { renderSnow } from '../../lib/midi/renderSnow';
 import { renderFlute } from '../../lib/midi/renderFlute';
+import { renderPebbles } from '../../lib/midi/renderPebbles';
+import { renderBunch } from '../../lib/midi/renderBunch';
 import { loadCustomShapeImages } from '../../lib/midi/customSprite';
 import { buildSynthGraph, scheduleNote } from '../../lib/midi/synth';
 
@@ -19,14 +21,11 @@ export function offlineExportSupported() {
   return typeof window !== 'undefined' && !!window.VideoEncoder && !!window.AudioEncoder;
 }
 
-// Un morceau est "audible" par le synthé s'il a au moins une note sur une piste visible et non-percu.
+// Une note s'entend si sa piste est active (par défaut : les pistes mélodiques).
+const isHeard = (g, override) => (override ? override.visible : !g.drums);
+
 function hasAudibleNotes(song, tracks) {
-  return song.notes.some((n) => {
-    const g = song.groups[n.g];
-    const override = tracks && tracks[n.g];
-    const visible = override ? override.visible : !g.drums;
-    return visible && !g.drums;
-  });
+  return song.notes.some((n) => isHeard(song.groups[n.g], tracks && tracks[n.g]));
 }
 
 // Décode le fichier audio et en extrait exactement la fenêtre [offset, offset+duration] : l'export
@@ -50,18 +49,16 @@ async function decodeAudioWindow(audioFile, offset, duration, totalDuration) {
 
 // Rejoue le synthé dans un OfflineAudioContext, avec exactement la même planification que
 // startLocalClock() dans Midigen.js (mêmes notes, même conversion temps MIDI -> temps réel via `rate`).
-async function renderSynthOffline(song, tracks, rate, duration) {
+async function renderSynthOffline(song, tracks, rate, duration, allDrums) {
   const sr = 44100;
   const octx = new OfflineAudioContext(2, Math.max(1, Math.ceil(duration * sr)), sr);
   const master = buildSynthGraph(octx);
   for (const n of song.notes) {
     const g = song.groups[n.g];
-    const override = tracks && tracks[n.g];
-    const visible = override ? override.visible : !g.drums;
-    if (!visible || g.drums) continue;
+    if (!isHeard(g, tracks && tracks[n.g])) continue;
     const when = n.time / (rate || 1);
     if (when >= duration) continue;
-    scheduleNote(octx, master, n, when);
+    scheduleNote(octx, master, n, when, allDrums || g.drums);
   }
   return octx.startRendering();
 }
@@ -69,7 +66,7 @@ async function renderSynthOffline(song, tracks, rate, duration) {
 // `cancelRef` : objet { current: false } — le mettre à true depuis l'appelant annule l'export en cours.
 export async function exportVideoOffline({
   midiSources, palette, tracks, format, width, height, fps = FPS,
-  shape, customShapeSrcs, tint, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, mode, iris, snow, flute,
+  shape, customShapeSrcs, tint, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, mode, iris, snow, flute, pebbles, bunch,
   rate, duration, offset, audioFile, synthEnabled,
   cancelRef, onProgress, onDone, onError,
 }) {
@@ -111,13 +108,27 @@ export async function exportVideoOffline({
       }
       tail = Math.max(0, (lastEnd + flute.life * 3) / (rate || 1) - duration);
     }
+    if (mode === 'pebbles' && pebbles) {
+      // La dernière pierre frappée met un moment à s'éteindre.
+      let lastEnd = 0;
+      for (const n of song.notes) {
+        const g = song.groups[n.g];
+        if (g.visible && !g.drums && n.end > lastEnd) lastEnd = n.end;
+      }
+      tail = Math.max(0, (lastEnd + pebbles.life * 2) / (rate || 1) - duration);
+    }
+    if (mode === 'bunch' && bunch) {
+      let lastOnset = 0;
+      for (const n of song.notes) if (song.groups[n.g].visible && n.time > lastOnset) lastOnset = n.time;
+      tail = Math.max(0, (lastOnset + bunch.decay * 4) / (rate || 1) - duration);
+    }
     const totalDuration = duration + tail;
 
     const willHaveAudio = !!audioFile || (synthEnabled && hasAudibleNotes(song, tracks));
     // Décodage/rendu de l'audio en parallèle du rendu vidéo (indépendants l'un de l'autre).
     const audioPromise = audioFile
       ? decodeAudioWindow(audioFile, offset, duration, totalDuration)
-      : (willHaveAudio ? renderSynthOffline(song, tracks, rate, totalDuration) : Promise.resolve(null));
+      : (willHaveAudio ? renderSynthOffline(song, tracks, rate, totalDuration, mode === 'bunch' && bunch.drumSound) : Promise.resolve(null));
 
     const canvas = document.createElement('canvas');
     canvas.width = width; canvas.height = height;
@@ -126,6 +137,8 @@ export async function exportVideoOffline({
     const irisCache = {};
     const snowCache = {};
     const fluteCache = {};
+    const pebblesCache = {};
+    const bunchCache = {};
 
     output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
     const videoSource = new CanvasSource(canvas, { codec: 'avc', quality: QUALITY_HIGH });
@@ -158,6 +171,14 @@ export async function exportVideoOffline({
         renderFlute(ctx, width, height, {
           groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...flute,
         }, fluteCache);
+      } else if (mode === 'pebbles') {
+        renderPebbles(ctx, width, height, {
+          groups: song.groups, notes: song.notes, t, ...pebbles,
+        }, pebblesCache);
+      } else if (mode === 'bunch') {
+        renderBunch(ctx, width, height, {
+          groups: song.groups, notes: song.notes, t, ...bunch,
+        }, bunchCache);
       } else if (mode === 'snow') {
         renderSnow(ctx, width, height, {
           groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...snow,
@@ -183,7 +204,7 @@ export async function exportVideoOffline({
 
     await output.finalize();
     const blob = new Blob([output.target.buffer], { type: 'video/mp4' });
-    const filename = `visuel-${mode === 'iris' ? 'irisation' : mode === 'snow' ? 'snowflake' : mode === 'flute' ? 'flute' : 'midi'}-${format}.mp4`;
+    const filename = `visuel-${mode === 'iris' ? 'irisation' : mode === 'snow' ? 'snowflake' : mode === 'flute' ? 'flute' : mode === 'pebbles' ? 'pebbles' : mode === 'bunch' ? 'bunch' : 'midi'}-${format}.mp4`;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;

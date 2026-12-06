@@ -1,0 +1,9 @@
+node_modules
+env
+uploads
+.env
+.git
+.DS_Store
+Dockerfile
+.dockerignore
+vhost.conf

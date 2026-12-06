@@ -1,0 +1,3 @@
+# fichiers envoyés à l’API sur le serveur
+/uploads/
+.DS_Store
