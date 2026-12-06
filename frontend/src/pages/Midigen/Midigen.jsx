@@ -10,6 +10,8 @@ import { loadMidiSources, prepareGroups, applyStyling } from '../../lib/midi/son
 import { pebblesSVG, pebbleKeys, pebbleLabels } from '../../lib/midi/renderPebbles';
 import { createSynth } from '../../lib/midi/synth';
 import ModelPicker from './ModelPicker';
+import Library from './Library';
+import { saveAnimation, downloadFile } from '../../lib/midigenApi';
 import { MODELS, DEFAULTS, irisProps, snowProps } from './models';
 import { FlowSettings, IrisSettings, SnowSettings, FluteSettings, PebblesSettings, BunchSettings } from './ModelSettings';
 import { Section, Slider, Toggle, FilePick, Chips } from './controls';
@@ -36,13 +38,18 @@ const baseName = (name) => name.replace(/\.[^.]+$/, '');
 const newId = () => Date.now() + '-' + Math.random().toString(36).slice(2, 8);
 const isMidi = (f) => /\.midi?$/i.test(f.name);
 const isSvg = (f) => /\.svg$/i.test(f.name);
+const sameFiles = (a, b) => a.length === b.length && a.every((file, i) => file === b[i]);
+// Un fichier chargé : son adresse locale pour l'aperçu, et le fichier lui-même pour l'enregistrement.
+const fileEntry = (file) => ({ id: newId(), name: file.name, url: URL.createObjectURL(file), file });
+const NOTHING_SAVED = { midi: [], shapes: [], audio: null };
 
-// Un groupe de réglages : [valeurs, set(clé, valeur), remise à zéro].
+// Un groupe de réglages : [valeurs, set(clé, valeur), remise à zéro, chargement de réglages enregistrés].
 function useSettings(defaults) {
   const [values, setValues] = useState(defaults);
   const set = useCallback((key, value) => setValues((v) => ({ ...v, [key]: value })), []);
   const reset = useCallback(() => setValues(defaults), [defaults]);
-  return [values, set, reset];
+  const load = useCallback((saved) => setValues({ ...defaults, ...saved }), [defaults]);
+  return [values, set, reset, load];
 }
 
 function Midigen() {
@@ -79,12 +86,12 @@ function Midigen() {
   const [headPosition, setHeadPosition] = useState(0.45);
   const [palette, setPalette] = useState('aube');
   const [customShapes, setCustomShapes] = useState([]);
-  const [flow, setFlow, resetFlow] = useSettings(DEFAULTS.notes);
-  const [irisValues, setIris, resetIris] = useSettings(DEFAULTS.iris);
-  const [snowValues, setSnow, resetSnow] = useSettings(DEFAULTS.snow);
-  const [flute, setFlute, resetFlute] = useSettings(DEFAULTS.flute);
-  const [pebbles, setPebbles, resetPebbles] = useSettings(DEFAULTS.pebbles);
-  const [bunch, setBunch, resetBunch] = useSettings(DEFAULTS.bunch);
+  const [flow, setFlow, resetFlow, loadFlow] = useSettings(DEFAULTS.notes);
+  const [irisValues, setIris, resetIris, loadIris] = useSettings(DEFAULTS.iris);
+  const [snowValues, setSnow, resetSnow, loadSnow] = useSettings(DEFAULTS.snow);
+  const [flute, setFlute, resetFlute, loadFlute] = useSettings(DEFAULTS.flute);
+  const [pebbles, setPebbles, resetPebbles, loadPebbles] = useSettings(DEFAULTS.pebbles);
+  const [bunch, setBunch, resetBunch, loadBunch] = useSettings(DEFAULTS.bunch);
   const [soundCount, setSoundCount] = useState(0);
   const [pitchCount, setPitchCount] = useState(0);
   const iris = useMemo(() => irisProps(irisValues), [irisValues]);
@@ -100,6 +107,13 @@ function Midigen() {
   const mode = picked || lastMode;
   const openModel = (id) => setParams({ modele: id }, { replace: Boolean(picked) });
   const [dragging, setDragging] = useState(false);
+
+  // Enregistrement : la fenêtre ouverte (« save » ou « library »), l'animation en cours si elle est enregistrée,
+  // et les fichiers que le serveur a déjà pour elle (inutile de les renvoyer).
+  const [dialog, setDialog] = useState(null);
+  const [current, setCurrent] = useState(null);
+  const savedFilesRef = useRef(NOTHING_SAVED);
+  const pendingBpmRef = useRef(null); // tempo enregistré, à rétablir une fois le MIDI lu
 
   // Une piste dont on n'a pas touché la case (`visible: null`) suit le modèle : les percussions ne sont actives que
   // dans Bunch.
@@ -135,8 +149,13 @@ function Midigen() {
   ), [midiBpm, realBpm]);
 
   // Le tempo réel par défaut suit le tempo détecté dans le MIDI (donc rate=1) à chaque nouveau
-  // chargement, tant que l'utilisateur ne le corrige pas lui-même.
-  useEffect(() => { setRealBpm(midiBpm); }, [midiBpm]);
+  // chargement, tant que l'utilisateur ne le corrige pas lui-même (ou qu'un tempo enregistré ne le remplace).
+  useEffect(() => {
+    if (midiBpm && pendingBpmRef.current) {
+      setRealBpm(pendingBpmRef.current);
+      pendingBpmRef.current = null;
+    } else setRealBpm(midiBpm);
+  }, [midiBpm]);
 
   // Quand un audio est chargé, c'est lui qui fait autorité sur la durée réelle : le visuel (piloté
   // par `rate`) doit tenir dans cette fenêtre, pas la déborder. Sans audio, la durée (en secondes
@@ -282,7 +301,8 @@ function Midigen() {
   };
 
   const handleMidiFilesAdd = (files) => {
-    const additions = files.map((file) => ({ id: newId(), name: file.name, url: URL.createObjectURL(file) }));
+    const additions = files.map(fileEntry);
+    pendingBpmRef.current = null;
     resetPlaybackState();
     setTrackMeta(null);
     setTracks(null);
@@ -328,7 +348,7 @@ function Midigen() {
 
   // Chaque note reçoit au hasard (de façon stable) l'une des formes importées.
   const handleCustomShapeFiles = (files) => {
-    const additions = files.map((file) => ({ id: newId(), name: file.name, url: URL.createObjectURL(file) }));
+    const additions = files.map(fileEntry);
     setCustomShapes((prev) => [...prev, ...additions]);
     setFlow('shape', 'custom');
   };
@@ -345,7 +365,7 @@ function Midigen() {
   const handleDrop = (e) => {
     e.preventDefault();
     setDragging(false);
-    if (recording) return;
+    if (recording || dialog) return;
     const files = [...e.dataTransfer.files];
     const midis = files.filter(isMidi);
     const svgs = files.filter(isSvg);
@@ -545,7 +565,7 @@ function Midigen() {
     if (!picked) return undefined;
     const onKey = (e) => {
       if (e.code !== 'Space' || e.repeat || recordingRef.current) return;
-      if (e.target.closest('input, select, textarea, button, summary')) return;
+      if (e.target.closest('input, select, textarea, button, summary, dialog')) return;
       e.preventDefault();
       togglePlayRef.current();
     };
@@ -577,6 +597,112 @@ function Midigen() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const openDialog = (view) => {
+    if (playing) pause();
+    setDialog(view);
+  };
+
+  // L'image affichée, réduite, sert de vignette dans la bibliothèque.
+  const makeThumbnail = () => new Promise((resolve) => {
+    const source = canvasRef.current;
+    const k = Math.min(1, 480 / Math.max(source.width, source.height));
+    const small = document.createElement('canvas');
+    small.width = Math.max(1, Math.round(source.width * k));
+    small.height = Math.max(1, Math.round(source.height * k));
+    const ctx = small.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, small.width, small.height);
+    ctx.drawImage(source, 0, 0, small.width, small.height);
+    small.toBlob(resolve, 'image/jpeg', 0.86);
+  });
+
+  const handleSave = async ({ title, asNew }) => {
+    const id = asNew ? null : current?.id;
+    const previous = id ? savedFilesRef.current : NOTHING_SAVED;
+    const files = {
+      midi: midiFiles.map((f) => f.file),
+      shapes: customShapes.map((s) => s.file),
+      audio: audioUrl ? audioFileRef.current : null,
+    };
+    const data = {
+      title,
+      model: mode,
+      format,
+      settings: { notes: flow, iris: irisValues, snow: snowValues, flute, pebbles, bunch }[mode],
+      playback: {
+        palette, headPosition, offset, volume, synthEnabled,
+        realBpm: midiBpm && realBpm && Math.abs(realBpm - midiBpm) > 1e-6 ? realBpm : null,
+      },
+      tracks: tracks || [],
+      duration,
+      remove: [],
+    };
+
+    // Seuls les fichiers nouveaux ou changés sont envoyés.
+    const body = new FormData();
+    ['midi', 'shapes'].forEach((field) => {
+      if (sameFiles(files[field], previous[field])) return;
+      if (!files[field].length) data.remove.push(field);
+      files[field].forEach((file) => body.append(field, file, file.name));
+    });
+    if (files.audio !== previous.audio) {
+      if (files.audio) body.append('audio', files.audio, files.audio.name);
+      else data.remove.push('audio');
+    }
+    const thumbnail = await makeThumbnail();
+    if (thumbnail) body.append('thumbnail', thumbnail, 'vignette.jpg');
+    body.append('data', JSON.stringify(data));
+
+    const saved = await saveAnimation(id, body);
+    savedFilesRef.current = files;
+    setCurrent({ id: saved._id, title: saved.title });
+    setRecInfo(`« ${saved.title} » enregistré.`);
+  };
+
+  // Remplace tout l'atelier par une animation enregistrée. Renvoie false si on a renoncé.
+  const handleOpen = async (saved) => {
+    if (canPlay && !window.confirm('Remplacer le visuel en cours ? Ce qui n’est pas enregistré sera perdu.')) return false;
+    const [midi, shapes, audio] = await Promise.all([
+      Promise.all(saved.midi.map(downloadFile)),
+      Promise.all(saved.shapes.map(downloadFile)),
+      saved.audio ? downloadFile(saved.audio) : null,
+    ]);
+
+    midiFilesRef.current.forEach((f) => URL.revokeObjectURL(f.url));
+    customShapesRef.current.forEach((s) => URL.revokeObjectURL(s.url));
+    if (audio) handleAudioFile(audio);
+    else removeAudio();
+
+    const playback = saved.playback || {};
+    pendingBpmRef.current = playback.realBpm;
+    setTrackMeta(null);
+    // Posées avant la lecture du MIDI : handleReady garde ces cases et ces couleurs.
+    setTracks(saved.tracks.length ? saved.tracks.map(({ visible, color }) => ({ visible, color })) : null);
+    setMidiBpm(null);
+    setPitchCount(0);
+    setMidiFiles(midi.map(fileEntry));
+    setCustomShapes(shapes.map(fileEntry));
+
+    setFormat(saved.format);
+    setPalette(playback.palette);
+    setHeadPosition(playback.headPosition);
+    setOffset(playback.offset);
+    setVolume(playback.volume);
+    setSynthEnabled(playback.synthEnabled);
+    const load = { notes: loadFlow, iris: loadIris, snow: loadSnow, flute: loadFlute, pebbles: loadPebbles, bunch: loadBunch };
+    load[saved.model](saved.settings);
+    openModel(saved.model);
+
+    savedFilesRef.current = { midi, shapes, audio };
+    setCurrent({ id: saved._id, title: saved.title });
+    setRecInfo('');
+    return true;
+  };
+
+  const handleDeleted = (id) => {
+    if (current?.id === id) setCurrent(null);
+  };
+
   const model = MODELS.find((m) => m.id === mode);
   const noteTotal = trackMeta ? trackMeta.reduce((a, g) => a + g.noteCount, 0) : 0;
   const recordLabel = !recording ? 'Exporter la vidéo' : (exportModeRef.current === 'offline' ? 'Annuler l’export' : 'Arrêter');
@@ -593,7 +719,7 @@ function Midigen() {
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
 
-      {!picked && <ModelPicker onPick={openModel} fileCount={midiFiles.length} />}
+      {!picked && <ModelPicker onPick={openModel} onLibrary={() => openDialog('library')} fileCount={midiFiles.length} />}
 
       {/* L'atelier reste monté quand on revient au choix : rien n'est rechargé ni perdu. */}
       <div className="midigen_workspace" hidden={!picked}>
@@ -609,6 +735,12 @@ function Midigen() {
             ))}
           </nav>
           <div className="midigen_actions">
+            <button type="button" className="midigen_btn midigen_btn--ghost" onClick={() => openDialog('library')} disabled={recording}>
+              Mes visuels
+            </button>
+            <button type="button" className="midigen_btn" onClick={() => openDialog('save')} disabled={!canPlay || !trackMeta || recording}>
+              Enregistrer
+            </button>
             <FilePick accept={MIDI_ACCEPT} multiple onFiles={handleMidiFilesAdd}>+ MIDI</FilePick>
             <FilePick accept="audio/*" onFiles={(files) => handleAudioFile(files[0])}>+ Audio</FilePick>
             <button
@@ -713,6 +845,7 @@ function Midigen() {
           <div className="midigen_intro">
             <h2>{model.name}</h2>
             <p className="midigen_info">{model.text}</p>
+            {current && <p className="midigen_current">Visuel ouvert : {current.title}</p>}
           </div>
 
           {(canPlay || audioUrl) && (
@@ -772,6 +905,18 @@ function Midigen() {
           </button>
         </aside>
       </div>
+
+      {dialog && (
+        <Library
+          view={dialog}
+          current={current}
+          defaultTitle={midiFiles.length ? baseName(midiFiles[0].name) : ''}
+          onSave={handleSave}
+          onOpen={handleOpen}
+          onDeleted={handleDeleted}
+          onClose={() => setDialog(null)}
+        />
+      )}
 
       {dragging && <div className="midigen_drop">Dépose tes fichiers : MIDI, audio ou SVG</div>}
 

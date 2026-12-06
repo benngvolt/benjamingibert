@@ -99,7 +99,7 @@ function Card({ model, onPick }) {
   );
 }
 
-export default function ModelPicker({ onPick, fileCount }) {
+export default function ModelPicker({ onPick, onLibrary, fileCount }) {
   return (
     <div className="midigen_picker">
       <header>
@@ -109,6 +109,7 @@ export default function ModelPicker({ onPick, fileCount }) {
       <div className="midigen_cards">
         {MODELS.map((m) => <Card key={m.id} model={m} onPick={onPick} />)}
       </div>
+      <button type="button" className="midigen_btn midigen_picker_library" onClick={onLibrary}>Mes visuels enregistrés</button>
     </div>
   );
 }

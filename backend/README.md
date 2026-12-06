@@ -46,13 +46,13 @@ Depuis la racine du dépôt, avec `backend/env/.env` rempli (`back` : l'API seul
 docker exec -it midigen_backend node scripts/createAdminUser.js <identifiant>
 ```
 
-L'API écoute sur `127.0.0.1:3009`. Le nginx du serveur la publie sur `https://api111085.benjamingibert.com` avec [vhost.conf](vhost.conf) (enregistrement DNS `A` vers le serveur au préalable) :
+L'API écoute sur `127.0.0.1:3009`. L'Apache du serveur la publie sur `https://api111085.benjamingibert.com` avec [vhost.conf](vhost.conf) (enregistrement DNS `A` vers le serveur au préalable) :
 
 ```bash
-sudo cp backend/vhost.conf /etc/nginx/sites-available/api111085.benjamingibert.com
-sudo ln -s /etc/nginx/sites-available/api111085.benjamingibert.com /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d api111085.benjamingibert.com
+sudo cp backend/vhost.conf /etc/apache2/sites-available/api111085.benjamingibert.com.conf
+sudo a2ensite api111085.benjamingibert.com
+sudo apachectl configtest && sudo systemctl reload apache2
+sudo certbot --apache -d api111085.benjamingibert.com
 ```
 
 Sur MongoDB Atlas, autoriser l'adresse IP du serveur (Network Access).

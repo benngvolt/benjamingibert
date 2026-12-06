@@ -9,7 +9,7 @@ set -euo pipefail
 # Toujours travailler depuis le dossier du script, quel que soit l'endroit d'où on le lance
 cd "$(dirname "$0")"
 
-# Site : mêmes noms et même port qu'avant (le nginx du serveur y est branché)
+# Site : mêmes noms et même port qu'avant (l'Apache du serveur y est branché)
 FRONT_NAME=nightingales-container
 FRONT_IMAGE=nightingales
 FRONT_PORT=3001

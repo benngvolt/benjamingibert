@@ -4,7 +4,7 @@
   "description": "API Midigen : animations et montages (benjamingibert.com)",
   "main": "server.js",
   "scripts": {
-    "dev-start": "node --watch --env-file=./env/.env server.js",
+    "dev-start": "PORT=3009 node --watch --env-file=./env/.env server.js",
     "start": "node server.js",
     "create-admin": "node --env-file=./env/.env scripts/createAdminUser.js"
   },

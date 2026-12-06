@@ -32,7 +32,7 @@ if (!SECRET_MONGODBKEY) {
 MIDDLEWARES
 -----------------------------------------------------------*/
 
-// Derrière le nginx du serveur : req.ip est l'adresse du visiteur (nécessaire au limiteur de connexion).
+// Derrière l’Apache du serveur : req.ip est l'adresse du visiteur (nécessaire au limiteur de connexion).
 app.set('trust proxy', 1);
 
 // « cross-origin » : le site (autre domaine que l'API) doit pouvoir lire les audios, vidéos et images.
