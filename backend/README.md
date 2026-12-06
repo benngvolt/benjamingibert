@@ -36,10 +36,10 @@ npm run dev-start
 
 ## Sur le serveur
 
-Depuis la racine du dépôt, avec `backend/env/.env` rempli :
+Depuis la racine du dépôt, avec `backend/env/.env` rempli (`back` : l'API seule, `front` : le site seul, rien : les deux) :
 
 ```bash
-./startBackend.sh
+./startbenjamingibert.sh back
 ```
 
 ```bash

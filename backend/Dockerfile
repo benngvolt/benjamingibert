@@ -9,7 +9,7 @@ RUN npm ci --omit=dev
 
 COPY . .
 
-# Les fichiers envoyés sont écrits ici : monter ce dossier depuis le serveur (voir ../startBackend.sh)
+# Les fichiers envoyés sont écrits ici : monter ce dossier depuis le serveur (voir ../startbenjamingibert.sh)
 RUN mkdir -p uploads
 
 # Pas de .env dans l'image (voir .dockerignore) : les secrets sont passés au lancement (--env-file)
