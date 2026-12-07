@@ -68,12 +68,12 @@ async function renderSynthOffline(song, tracks, rate, duration, allDrums) {
 // `cancelRef` : objet { current: false } — le mettre à true depuis l'appelant annule l'export en cours.
 export async function exportVideoOffline({
   midiSources, palette, tracks, format, width, height, fps = FPS,
-  shape, customShapeSrcs, tint, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, mode, iris, snow, flute, pebbles, bunch, constellation,
+  shape, customShapeSrcs, tint, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, mode, iris, snow, flute, pebbles, bunch, constellation, backdrop,
   rate, duration, offset, audioFile, synthEnabled,
   cancelRef, onProgress, onDone, onError,
 }) {
   let output = null;
-  let backdrop = null; // fond vidéo de Constellation, lu image par image
+  let video = null; // fond vidéo, lu image par image
   try {
     const { groups: rawGroups } = await loadMidiSources(midiSources);
     const prepared = prepareGroups(rawGroups);
@@ -147,7 +147,6 @@ export async function exportVideoOffline({
     const fluteCache = {};
     const pebblesCache = {};
     const bunchCache = {};
-    const constellationCache = {};
 
     output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
     const videoSource = new CanvasSource(canvas, { codec: 'avc', quality: QUALITY_HIGH });
@@ -168,43 +167,42 @@ export async function exportVideoOffline({
 
     const totalFrames = Math.max(1, Math.round(totalDuration * fps));
     const frameDur = 1 / fps;
-    if (mode === 'constellation' && constellation?.image?.live) {
-      backdrop = await createFrameReader(constellation.image.file, totalFrames, frameDur);
-    }
+    if (backdrop?.image?.live) video = await createFrameReader(backdrop.image.file, totalFrames, frameDur);
     for (let i = 0; i < totalFrames; i++) {
       if (cancelRef && cancelRef.current) { await output.cancel(); onDone && onDone({ cancelled: true }); return; }
       const elapsedReal = i * frameDur;
       const t = elapsedReal * (rate || 1);
+      if (video) await video.next();
+      const under = video ? { ...backdrop, image: video.image } : backdrop;
       if (mode === 'iris') {
         renderIris(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, head: headPosition, ...iris,
+          groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, head: headPosition, ...iris, ...under,
         }, irisCache);
       } else if (mode === 'flute') {
         renderFlute(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...flute,
+          groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...flute, ...under,
         }, fluteCache);
       } else if (mode === 'pebbles') {
         renderPebbles(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t, ...pebbles,
+          groups: song.groups, notes: song.notes, t, ...pebbles, ...under,
         }, pebblesCache);
       } else if (mode === 'bunch') {
         renderMountain(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t, ...bunch,
+          groups: song.groups, notes: song.notes, t, ...bunch, ...under,
         }, bunchCache);
       } else if (mode === 'constellation') {
-        if (backdrop) await backdrop.next();
         renderConstellation(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t, ...constellation, ...(backdrop && { image: backdrop.image }),
-        }, constellationCache);
+          groups: song.groups, notes: song.notes, t, ...constellation, ...under,
+        });
       } else if (mode === 'snow') {
         renderSnow(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...snow,
+          groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...snow, ...under,
         }, snowCache);
       } else {
         renderFrame(ctx, width, height, {
           groups: song.groups, notes: song.notes, t,
           lo: song.lo, hi: song.hi, secs: secondsVisible, head: headPosition,
-          size: noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, shape, tint, customImages, spin: (spinSpeed || 0) * Math.PI / 180,
+          size: noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, shape, tint, customImages, spin: (spinSpeed || 0) * Math.PI / 180, ...under,
         }, spriteCache);
       }
       await videoSource.add(elapsedReal, frameDur);
@@ -236,6 +234,6 @@ export async function exportVideoOffline({
     if (output) { try { await output.cancel(); } catch (e2) { /* déjà arrêté */ } }
     onError && onError('Échec de l’export : ' + (e && e.message ? e.message : String(e)));
   } finally {
-    if (backdrop) await backdrop.close();
+    if (video) await video.close();
   }
 }

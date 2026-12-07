@@ -36,7 +36,7 @@ function draw(mode, ctx, W, H, song, t, cache) {
   else if (mode === 'flute') renderFlute(ctx, W, H, { ...base, ...DEFAULTS.flute, width: 0.12 }, cache);
   else if (mode === 'bunch') renderMountain(ctx, W, H, { ...base, ...DEFAULTS.bunch, size: 1.05, rings: 16, line: 1.5 }, cache);
   else if (mode === 'pebbles') renderPebbles(ctx, W, H, { ...base, ...DEFAULTS.pebbles, maxStones: 9, lowLength: 0.98, line: 1.6, labels: false }, cache);
-  else if (mode === 'constellation') renderConstellation(ctx, W, H, { ...base, ...DEFAULTS.constellation, size: 1.9, lineWidth: 2.2, seed: 4 }, cache);
+  else if (mode === 'constellation') renderConstellation(ctx, W, H, { ...base, ...DEFAULTS.constellation, size: 1.9, lineWidth: 2.2, seed: 4 });
   else {
     const n = DEFAULTS.notes;
     cache.sprites = cache.sprites || [];

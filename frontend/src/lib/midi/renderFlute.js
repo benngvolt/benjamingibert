@@ -1,4 +1,5 @@
 import { hash01 } from './renderFrame';
+import { paintBase } from './backdrop';
 
 // Mode « Flûte » : un cylindre vertical doté d'une petite extrusion arrondie par note distincte du morceau (les plus
 // graves en bas, les plus aiguës en haut), à gauche ou à droite au hasard, ouverte à son extrémité. Quand une note est
@@ -87,7 +88,7 @@ export function renderFlute(ctx, W, H, state, cache) {
   ctx.save();
   ctx.globalAlpha = 1; ctx.shadowBlur = 0;
   ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  paintBase(ctx, W, H, state);
 
   // --- Tube : un cylindre ombré en travers pour donner du volume. Ce
   // dessin ne dépend pas du temps : il est calculé une fois, puis recopié à chaque image tant que la géométrie

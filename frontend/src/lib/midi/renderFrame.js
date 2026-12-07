@@ -1,5 +1,6 @@
 import { getConeSprite } from './coneSprite';
 import { getCustomSprite } from './customSprite';
+import { paintBase } from './backdrop';
 
 // Nombre pseudo-aléatoire stable dans [0, 1[ pour une note : il ne change ni d'une image à l'autre ni
 // entre l'aperçu et l'export. `salt` permet d'en tirer plusieurs indépendants pour la même note.
@@ -107,7 +108,7 @@ export function renderFrame(ctx, W, H, state, spriteCache) {
   const unit = Math.min(W, H) / 1080;
   const pps = W / secs, px = W * head;
   ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  paintBase(ctx, W, H, state);
   const band = H * spread, y0 = (H - band) / 2, span = Math.max(1, hi - lo);
   const yOf = p => Math.min(H + 200, Math.max(-200, y0 + (hi - p) / span * band));
   const xOf = n => t < n.time ? px + (n.time - t) * pps : (t <= n.end ? px : px - (t - n.end) * pps);

@@ -247,12 +247,11 @@ export function MountainSettings({ v, set, soundCount }) {
   </>);
 }
 
-export function ConstellationSettings({
-  v, set, pitchCount, photo, onPhoto, onRemovePhoto, videoQuality, setVideoQuality, compressing, onCancelCompression,
-  onScatter, onClearLinks,
+export function BackdropSettings({
+  v, set, open, photo, onPhoto, onRemovePhoto, videoQuality, setVideoQuality, compressing, onCancelCompression,
 }) {
-  return (<>
-    <Section title="Fond : photo ou vidéo" open>
+  return (
+    <Section title="Fond : photo ou vidéo" open={open}>
       {compressing ? (
         <button type="button" className="midigen_btn" onClick={onCancelCompression}>Annuler la compression</button>
       ) : (
@@ -269,12 +268,18 @@ export function ConstellationSettings({
         {photo.note && <p className="midigen_info">{photo.note}</p>}
         {photo.image.live && <p className="midigen_info">La vidéo suit la lecture et boucle si le morceau est plus long. Pour le son, utilise « + Audio ».</p>}
         <Slider label="Luminosité" value={v.photoLight} min={0.05} max={1} step={0.05} onChange={(x) => set('photoLight', x)} format={percent} />
+        <Slider label="Flou" value={v.photoBlur} min={0} max={1} step={0.02} onChange={(x) => set('photoBlur', x)} format={percent} />
         <Segmented label="Cadrage" value={v.photoFit} options={[['cover', 'Remplir'], ['contain', 'Entière']]} onChange={(x) => set('photoFit', x)} />
         <Slider label="Zoom" value={v.photoZoom} min={1} max={3} step={0.01} onChange={(x) => set('photoZoom', x)} format={percent} />
         <Slider label="Décalage horizontal" value={v.photoX} min={-1} max={1} step={0.01} onChange={(x) => set('photoX', x)} format={percent} />
         <Slider label="Décalage vertical" value={v.photoY} min={-1} max={1} step={0.01} onChange={(x) => set('photoY', x)} format={percent} />
       </>)}
     </Section>
+  );
+}
+
+export function ConstellationSettings({ v, set, pitchCount, onScatter, onClearLinks }) {
+  return (<>
     <Section title="Étoiles" open>
       <p className="midigen_info">
         {pitchCount > 0

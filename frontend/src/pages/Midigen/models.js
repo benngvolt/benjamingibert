@@ -44,8 +44,9 @@ export const DEFAULTS = {
     positions: {}, links: [], linkMode: 'near', seed: 1, showNames: false,
     size: 1, thin: 0.7, twinkle: 0.4, lineOpacity: 0.45, lineWidth: 1,
     life: 1.4, gain: 1.2, trackColors: false, color: '#ffd39a',
-    photoFit: 'cover', photoZoom: 1, photoX: 0, photoY: 0, photoLight: 0.55,
   },
+  // Cadrage du fond (photo ou vidéo), commun à tous les modèles.
+  backdrop: { photoFit: 'cover', photoZoom: 1, photoX: 0, photoY: 0, photoLight: 0.55, photoBlur: 0 },
   pebbles: {
     range: 'played', keyLow: 21, keyHigh: 108, maxStones: 20, seed: 1, lowLength: 0.74, highRatio: 0.18, thickness: 1, spacing: 0.2, sway: 0.3,
     align: 'center', contours: 2, labels: true, line: 1, vibration: 1, life: 1.4, gain: 1.2, ripple: 0.5, trackColors: false, color: '#ffd39a',

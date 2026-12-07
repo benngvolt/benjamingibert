@@ -10,6 +10,7 @@ import { renderPebbles } from '../../lib/midi/renderPebbles';
 import { renderMountain } from '../../lib/midi/renderMountain';
 import { renderConstellation } from '../../lib/midi/renderConstellation';
 import { syncVideo } from '../../lib/midi/backgroundVideo';
+import { paintBase } from '../../lib/midi/backdrop';
 import { loadCustomShapeImages } from '../../lib/midi/customSprite';
 
 // Composant public minimal : aucune UI de réglage, aucun export. Se synchronise uniquement sur
@@ -44,6 +45,7 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
     pebbles,
     bunch,
     constellation,
+    backdrop, // fond commun : { image, photoFit, photoZoom, photoX, photoY, photoLight }
     tint = 0.35,
     ariaLabel,
     className,
@@ -60,7 +62,6 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
   const fluteCacheRef = useRef({});
   const pebblesCacheRef = useRef({});
   const bunchCacheRef = useRef({});
-  const constellationCacheRef = useRef({});
   const customImagesRef = useRef([]);
   const onReadyRef = useRef(onReady);
   const [songVersion, setSongVersion] = useState(0);
@@ -141,61 +142,65 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
   }, [customKey]);
 
   const renderNow = useCallback(() => {
-    // Constellation montre sa photo de fond avant même qu'un MIDI soit chargé.
-    const song = songRef.current || (mode === 'constellation' ? { groups: [], notes: [] } : null);
+    const song = songRef.current;
     const canvas = canvasRef.current;
-    if (!song || !canvas) return;
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const audio = audioRef && audioRef.current;
     // `rate` étire la ligne de temps du visuel sur celle de l'audio : corrige une dérive de tempo
     // progressive (ex. un .mid exporté à un tempo légèrement différent du rendu audio final), ce
     // qu'un simple décalage constant (`offset`) ne peut pas faire.
     const t = audio ? Math.max(0, (audio.currentTime - offset) * rate) : 0;
+    // Un fond vidéo défile en temps réel : la correction de tempo (`rate`) ne le concerne pas.
+    syncVideo(backdrop?.image, audio ? Math.max(0, audio.currentTime - offset) : 0);
+    // Sans MIDI, on montre déjà le fond choisi.
+    if (!song) {
+      if (backdrop) paintBase(ctx, canvas.width, canvas.height, backdrop);
+      return;
+    }
     if (mode === 'iris') {
       renderIris(ctx, canvas.width, canvas.height, {
-        groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, head: headPosition, ...iris,
+        groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, head: headPosition, ...iris, ...backdrop,
       }, irisCacheRef.current);
       return;
     }
     if (mode === 'flute') {
       renderFlute(ctx, canvas.width, canvas.height, {
-        groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...flute,
+        groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...flute, ...backdrop,
       }, fluteCacheRef.current);
       return;
     }
     if (mode === 'pebbles') {
       renderPebbles(ctx, canvas.width, canvas.height, {
-        groups: song.groups, notes: song.notes, t, ...pebbles,
+        groups: song.groups, notes: song.notes, t, ...pebbles, ...backdrop,
       }, pebblesCacheRef.current);
       return;
     }
     if (mode === 'bunch') {
       renderMountain(ctx, canvas.width, canvas.height, {
-        groups: song.groups, notes: song.notes, t, ...bunch,
+        groups: song.groups, notes: song.notes, t, ...bunch, ...backdrop,
       }, bunchCacheRef.current);
       return;
     }
     if (mode === 'constellation') {
-      // Un fond vidéo défile en temps réel : la correction de tempo (`rate`) ne le concerne pas.
-      syncVideo(constellation?.image, audio ? Math.max(0, audio.currentTime - offset) : 0);
       renderConstellation(ctx, canvas.width, canvas.height, {
-        groups: song.groups, notes: song.notes, t, ...constellation,
-      }, constellationCacheRef.current);
+        groups: song.groups, notes: song.notes, t, ...constellation, ...backdrop,
+      });
       return;
     }
     if (mode === 'snow') {
       renderSnow(ctx, canvas.width, canvas.height, {
-        groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...snow,
+        groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...snow, ...backdrop,
       }, snowCacheRef.current);
       return;
     }
     renderFrame(ctx, canvas.width, canvas.height, {
       groups: song.groups, notes: song.notes, t,
       lo: song.lo, hi: song.hi, secs: secondsVisible, head: headPosition,
-      size: noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, shape, tint, customImages: customImagesRef.current, spin: spinSpeed * Math.PI / 180,
+      size: noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, shape, tint, customImages: customImagesRef.current, spin: spinSpeed * Math.PI / 180, ...backdrop,
     }, spriteCacheRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [audioRef, offset, rate, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, shape, tint, customImageVersion, mode, iris, snow, flute, pebbles, bunch, constellation]);
+  }, [audioRef, offset, rate, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, shape, tint, customImageVersion, mode, iris, snow, flute, pebbles, bunch, constellation, backdrop]);
 
   // Couleurs/visibilité par piste : recalculées sans reparser le fichier.
   useEffect(() => {

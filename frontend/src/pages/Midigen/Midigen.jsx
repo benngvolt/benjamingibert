@@ -16,7 +16,7 @@ import ModelPicker from './ModelPicker';
 import Library from './Library';
 import { saveAnimation, downloadFile } from '../../lib/midigenApi';
 import { MODELS, DEFAULTS, irisProps, snowProps } from './models';
-import { FlowSettings, IrisSettings, SnowSettings, FluteSettings, PebblesSettings, MountainSettings, ConstellationSettings } from './ModelSettings';
+import { FlowSettings, IrisSettings, SnowSettings, FluteSettings, PebblesSettings, MountainSettings, ConstellationSettings, BackdropSettings } from './ModelSettings';
 import { Section, Slider, Toggle, FilePick, Chips } from './controls';
 
 const FORMAT_LABELS = { portrait: '3:5', carre: '1:1', paysage: '5:3' };
@@ -129,7 +129,9 @@ function Midigen() {
   const compressionRef = useRef(null); // pour annuler, et ignorer un résultat devenu inutile
   const photoRef = useRef(null);
   const swapPhotoRef = useRef(null);
-  const constellation = useMemo(() => ({ ...stars, image: photo?.image || null }), [stars, photo]);
+  const [framing, setFraming, , loadFraming] = useSettings(DEFAULTS.backdrop);
+  const backdrop = useMemo(() => ({ ...framing, image: photo?.image || null }), [framing, photo]);
+  const constellation = useMemo(() => ({ ...stars, ...backdrop }), [stars, backdrop]);
   const [soundCount, setSoundCount] = useState(0);
   const [pitchCount, setPitchCount] = useState(0);
   const iris = useMemo(() => irisProps(irisValues), [irisValues]);
@@ -413,11 +415,11 @@ function Midigen() {
   // Changer ou retirer le fond ne déplace pas les étoiles à l'écran.
   const swapPhoto = (next) => {
     closeVideo(photo?.image);
-    const before = { ...stars, image: photo?.image || null };
-    const after = { ...stars, image: next?.image || null, photoZoom: 1, photoX: 0, photoY: 0 };
+    const before = { ...stars, ...backdrop };
+    const after = { ...before, image: next?.image || null, photoZoom: 1, photoX: 0, photoY: 0 };
     const placed = constellationStars(frameRatio, Object.keys(before.positions).map(Number), before);
     setStars('positions', Object.fromEntries(placed.map((s) => [s.pitch, frameToSaved(frameRatio, s.x, s.y, after)])));
-    ['photoZoom', 'photoX', 'photoY'].forEach((key) => setStars(key, after[key]));
+    ['photoZoom', 'photoX', 'photoY'].forEach((key) => setFraming(key, after[key]));
     setPhoto(next);
   };
 
@@ -484,8 +486,7 @@ function Midigen() {
     if (key === 'linkMode' && value === 'manual' && !stars.links.length && starPitches.length && synthSongRef.current) {
       const song = synthSongRef.current;
       applyStyling(song.groups, palette, shownTracks);
-      const params = { ...stars, image: photo?.image || null };
-      setStars('links', constellationLinks(frameRatio, constellationStars(frameRatio, starPitches, params), song.groups, params));
+      setStars('links', constellationLinks(frameRatio, constellationStars(frameRatio, starPitches, constellation), song.groups, constellation));
     }
     setStars(key, value);
   };
@@ -512,7 +513,7 @@ function Midigen() {
     if (audio) handleAudioFile(audio);
     if (svgs.length) handleCustomShapeFiles(svgs);
     const picture = files.find((f) => PHOTO_ACCEPTED.test(f.name) || VIDEO_ACCEPTED.test(f.name));
-    if (picture && mode === 'constellation') handlePhotoFile(picture);
+    if (picture) handlePhotoFile(picture);
   };
 
   const handleReady = useCallback(({ duration: d, bpm, groups, pitchCount: pc, soundCount: sc }) => {
@@ -661,6 +662,7 @@ function Midigen() {
       pebbles,
       bunch,
       constellation,
+      backdrop,
       rate,
       duration,
       offset: audioUrl ? offset : 0,
@@ -765,13 +767,17 @@ function Midigen() {
       midi: midiFiles.map((f) => f.file),
       shapes: customShapes.map((s) => s.file),
       audio: audioUrl ? audioFileRef.current : null,
-      background: mode === 'constellation' && photo ? photo.file : null,
+      background: photo ? photo.file : null,
     };
     const data = {
       title,
       model: mode,
       format,
-      settings: { notes: flow, iris: irisValues, snow: snowValues, flute, pebbles, bunch, constellation: stars }[mode],
+      // Le cadrage du fond s'enregistre avec les réglages du modèle (voir handleOpen).
+      settings: {
+        ...{ notes: flow, iris: irisValues, snow: snowValues, flute, pebbles, bunch, constellation: stars }[mode],
+        ...(photo ? framing : {}),
+      },
       playback: {
         palette, headPosition, offset, volume, synthEnabled,
         realBpm: midiBpm && realBpm && Math.abs(realBpm - midiBpm) > 1e-6 ? realBpm : null,
@@ -839,7 +845,9 @@ function Midigen() {
     setVolume(playback.volume);
     setSynthEnabled(playback.synthEnabled);
     const load = { notes: loadFlow, iris: loadIris, snow: loadSnow, flute: loadFlute, pebbles: loadPebbles, bunch: loadBunch, constellation: loadStars };
-    load[saved.model](saved.settings);
+    const entries = Object.entries(saved.settings || {});
+    loadFraming(Object.fromEntries(entries.filter(([key]) => key in DEFAULTS.backdrop)));
+    load[saved.model](Object.fromEntries(entries.filter(([key]) => !(key in DEFAULTS.backdrop))));
     openModel(saved.model);
 
     savedFilesRef.current = { midi, shapes, audio, background };
@@ -853,6 +861,14 @@ function Midigen() {
   };
 
   const model = MODELS.find((m) => m.id === mode);
+  const backdropSettings = (
+    <BackdropSettings
+      v={framing} set={setFraming} open={mode === 'constellation' || Boolean(photo)}
+      photo={photo} onPhoto={handlePhotoFile} onRemovePhoto={() => swapPhoto(null)}
+      videoQuality={videoQuality} setVideoQuality={setVideoQuality}
+      compressing={compressing} onCancelCompression={() => { cancelCompression(); setRecInfo('Compression annulée.'); }}
+    />
+  );
   const noteTotal = trackMeta ? trackMeta.reduce((a, g) => a + g.noteCount, 0) : 0;
   const recordLabel = !recording ? 'Exporter la vidéo' : (exportModeRef.current === 'offline' ? 'Annuler l’export' : 'Arrêter');
 
@@ -941,6 +957,7 @@ function Midigen() {
                 pebbles={pebbles}
                 bunch={bunch}
                 constellation={constellation}
+                backdrop={backdrop}
                 tint={tint}
                 onReady={handleReady}
                 ariaLabel="Aperçu du visuel MIDI"
@@ -1016,6 +1033,8 @@ function Midigen() {
           )}
 
           <div key={mode}>
+            {/* Le fond est commun à tous les modèles : en tête pour Constellation, sous les réglages pour les autres. */}
+            {mode === 'constellation' && backdropSettings}
             {mode === 'notes' && (
               <FlowSettings
                 v={flow} set={setFlow} head={headPosition} setHead={setHeadPosition}
@@ -1031,12 +1050,10 @@ function Midigen() {
             {mode === 'constellation' && (
               <ConstellationSettings
                 v={stars} set={setStarSetting} pitchCount={starPitches.length}
-                photo={photo} onPhoto={handlePhotoFile} onRemovePhoto={() => swapPhoto(null)}
-                videoQuality={videoQuality} setVideoQuality={setVideoQuality}
-                compressing={compressing} onCancelCompression={() => { cancelCompression(); setRecInfo('Compression annulée.'); }}
                 onScatter={scatterStars} onClearLinks={() => setStars('links', [])}
               />
             )}
+            {mode !== 'constellation' && backdropSettings}
           </div>
 
           <Section title="Pistes">

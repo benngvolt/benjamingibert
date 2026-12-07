@@ -1,5 +1,6 @@
 import { hash01 } from './renderFrame';
 import { holeLayout } from './renderFlute';
+import { paintBase } from './backdrop';
 
 // Mode « Pebbles » : un xylophone de cailloux. Une pierre-lamelle horizontale par note distincte du morceau, la plus
 // grande en bas (grave), la plus petite en haut (aiguë), chacune avec sa propre forme. Quand sa note est jouée, la
@@ -235,7 +236,7 @@ export function renderPebbles(ctx, W, H, state, cache) {
   ctx.save();
   ctx.globalAlpha = 1; ctx.shadowBlur = 0;
   ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const backdrop = paintBase(ctx, W, H, state);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 
   // --- Axe et cotes ---
@@ -273,8 +274,16 @@ export function renderPebbles(ctx, W, H, state, cache) {
       ctx.restore();
     }
     ctx.save(); place(s, st);
-    // Aucun remplissage : le noir ne sert qu'à masquer ce qui passe derrière (axe, contour fantôme).
-    ctx.fillStyle = '#000'; ctx.fill(s.path);
+    // Aucun remplissage : on repose le fond dans la pierre, pour masquer ce qui passe derrière (axe, contour fantôme).
+    if (backdrop) {
+      ctx.save();
+      ctx.clip(s.path);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(backdrop, 0, 0);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#000'; ctx.fill(s.path);
+    }
     const sw = strokeFor(s, lw);
     ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = sw * 0.7;
     for (const p of s.levelPaths) ctx.stroke(p);

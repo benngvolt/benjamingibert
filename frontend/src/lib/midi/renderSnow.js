@@ -1,4 +1,5 @@
 import { hash01 } from './renderFrame';
+import { paintBase } from './backdrop';
 
 // Mode « Snowflake » : un flocon de neige à N branches, dessiné en fines lignes ou en hexagones allongés. Chaque note fait briller et
 // vibrer une bande du flocon : plus la note est grave, plus la bande est près du centre ; plus elle est aiguë,
@@ -309,7 +310,7 @@ export function renderSnow(ctx, W, H, state, cache) {
   ctx.save();
   ctx.globalAlpha = 1; ctx.shadowBlur = 0;
   ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  paintBase(ctx, W, H, state);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
   // Cristaux au repos : remplissage très léger.

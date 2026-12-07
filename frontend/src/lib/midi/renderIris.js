@@ -1,4 +1,5 @@
 import { hash01 } from './renderFrame';
+import { paintBase } from './backdrop';
 
 // Mode « Irisation » : aucune note n'est dessinée. Une barre verticale fixe (la tête de lecture) ; chaque
 // note jouée y libère une irisation qui se diffuse sur l'écran de façon organique, à la hauteur de sa
@@ -173,10 +174,13 @@ export function renderIris(ctx, W, H, state, cache) {
   cache.fctx.putImageData(cache.img, 0, 0);
 
   ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const backdrop = paintBase(ctx, W, H, state);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
+  // Le champ des ondes est noir là où il n'y a rien : sur une image, il s'y ajoute comme une lumière.
+  if (backdrop) ctx.globalCompositeOperation = 'screen';
   ctx.drawImage(cache.canvas, 0, 0, W, H);
+  ctx.globalCompositeOperation = 'source-over';
 
   // --- Barre verticale fixe : un trait net, dont le halo s'avive à chaque attaque ---
   if (line) {

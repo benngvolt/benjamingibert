@@ -4,6 +4,8 @@
 // les lignes qui passent derrière. Comme les autres rendus, c'est une fonction pure du temps `t` (rotation comprise).
 // (Identifiant du modèle : « bunch », son ancien nom, gardé pour les visuels déjà enregistrés.)
 
+import { paintBase } from './backdrop';
+
 const SEG = 144;   // directions autour du sommet
 const TOP = 40;    // anneaux du maillage, du sommet au bord
 const BOTTOM = 28; // du bord à la pointe du dessous
@@ -330,7 +332,7 @@ export function renderMountain(ctx, W, H, state, cache) {
   ctx.save();
   ctx.globalAlpha = 1; ctx.shadowBlur = 0;
   ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  paintBase(ctx, W, H, state);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 
   if (wire) { // les méridiens, du sommet à la pointe basse, en transparence derrière

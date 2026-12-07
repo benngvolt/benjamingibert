@@ -2,6 +2,8 @@
 // ou une vidéo facultative, et reliée aux autres par des traits très fins. Chaque note fait briller son étoile.
 // Comme les autres moteurs, c'est une fonction pure du temps (aperçu = export).
 
+import { paintBase, photoRect } from './backdrop';
+
 // Pseudo-aléatoire stable dans [0, 1[.
 function rnd(a, b) {
   let h = Math.imul(a + 1, 2654435761) ^ Math.imul(b + 7, 40503);
@@ -17,15 +19,6 @@ export function constellationPitches(groups, notes) {
   const set = new Set();
   for (const n of notes) if (groups[n.g].visible) set.add(n.pitch);
   return [...set].sort((a, b) => a - b);
-}
-
-// Place de la photo dans un cadre W×H : remplie (rognée) ou entière, puis zoomée et décalée.
-export function photoRect(W, H, image, { photoFit = 'cover', photoZoom = 1, photoX = 0, photoY = 0 }) {
-  if (!image) return { x: 0, y: 0, w: W, h: H };
-  const fit = photoFit === 'contain' ? Math.min : Math.max;
-  const scale = fit(W / image.width, H / image.height) * photoZoom;
-  const w = image.width * scale, h = image.height * scale;
-  return { x: ((W - w) / 2) * (1 + photoX), y: ((H - h) / 2) * (1 + photoY), w, h };
 }
 
 // Disposition de départ : les graves en bas, les aigus en haut, étalés en largeur sans se coller.
@@ -135,40 +128,15 @@ function starPath(ctx, x, y, r, thin) {
   ctx.closePath();
 }
 
-// La photo (ou l'image de la vidéo) recadrée et assombrie.
-function paintBackground(ctx, W, H, params) {
-  const { image, photoLight = 0.55 } = params;
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const rect = photoRect(W, H, image, params);
-  ctx.globalAlpha = photoLight;
-  ctx.drawImage(image, rect.x, rect.y, rect.w, rect.h);
-  ctx.globalAlpha = 1;
-}
-
-// Une photo ne change pas : on la prépare une fois pour toutes les images.
-function stillBackground(W, H, params, cache) {
-  const { image, photoFit, photoZoom, photoX, photoY, photoLight = 0.55 } = params;
-  const key = [W, H, photoFit, photoZoom, photoX, photoY, photoLight].join('|');
-  if (cache.bgKey !== key || cache.bgImage !== image) {
-    const canvas = cache.bg || document.createElement('canvas');
-    canvas.width = W; canvas.height = H;
-    paintBackground(canvas.getContext('2d'), W, H, params);
-    cache.bg = canvas; cache.bgKey = key; cache.bgImage = image;
-  }
-  return cache.bg;
-}
-
-export function renderConstellation(ctx, W, H, state, cache) {
+export function renderConstellation(ctx, W, H, state) {
   const {
-    groups, notes, t, image = null,
+    groups, notes, t,
     size = 1, thin = 0.7, twinkle = 0.4, lineOpacity = 0.45, lineWidth = 1,
     life = 1.4, gain = 1.2, trackColors = false, color = '#ffd39a',
   } = state;
   const unit = Math.min(W, H) / 1080;
   ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'source-over';
-  if (image?.live) paintBackground(ctx, W, H, state);
-  else if (image) ctx.drawImage(stillBackground(W, H, state, cache), 0, 0);
-  else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
+  paintBase(ctx, W, H, state);
 
   const ratio = W / H;
   const pitches = constellationPitches(groups, notes);
