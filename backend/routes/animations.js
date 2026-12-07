@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const ctrl = require('../controllers/animations');
 const auth = require('../middlewares/auth');
-const upload = require('../middlewares/multer-config')(['midi', 'shapes', 'audio', 'thumbnail', 'video']);
+const upload = require('../middlewares/multer-config')(['midi', 'shapes', 'audio', 'thumbnail', 'video', 'background']);
 
 // Espace privé : tout demande un jeton, lecture comprise.
 router.use(auth);

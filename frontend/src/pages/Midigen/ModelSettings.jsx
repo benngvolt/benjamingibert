@@ -1,6 +1,7 @@
 // Les réglages propres à chaque modèle, rangés par sections. `v` = valeurs, `set(clé, valeur)`.
 import { IRIS_MAX_COLORS } from './models';
 import { noteName } from '../../lib/midi/renderPebbles';
+import { VIDEO_QUALITIES } from '../../lib/midi/backgroundVideo';
 import { Section, Slider, Toggle, Segmented, Select, ColorField, FilePick, Chips, percent } from './controls';
 
 const seconds = (v) => v.toFixed(1) + ' s';
@@ -158,16 +159,6 @@ export function FluteSettings({ v, set, pitchCount }) {
       <Slider label="Diamètre" value={v.width} min={0.03} max={0.16} step={0.005} onChange={(x) => set('width', x)} format={percent} />
       <Slider label="Épaisseur du trait" value={v.thickness} min={0.5} max={3} step={0.05} onChange={(x) => set('thickness', x)} format={percent} />
     </Section>
-    <Section title="Souches">
-      <Toggle label="Souches communes sous les trous" checked={v.stumps} onChange={(x) => set('stumps', x)} />
-      {v.stumps && (<>
-        <Slider label="Trous par souche · min" value={v.stumpMin} min={1} max={8} step={1} onChange={(x) => set('stumpMin', x)} />
-        <Slider label="Trous par souche · max" value={v.stumpGroup} min={1} max={8} step={1} onChange={(x) => set('stumpGroup', x)} />
-        <Slider label="Épaisseur · max" value={v.stumpThick} min={0} max={1.5} step={0.05} onChange={(x) => set('stumpThick', x)} format={(x) => (x === 0 ? 'aucune' : percent(x))} />
-        <Slider label="Trous hors souche" value={v.stumpBare} min={0} max={0.8} step={0.05} onChange={(x) => set('stumpBare', x)} format={percent} />
-        <Toggle label="Épaisseur aléatoire" checked={v.stumpRandom} onChange={(x) => set('stumpRandom', x)} />
-      </>)}
-    </Section>
     <Section title="Lumière" open>
       <Slider label="Longueur de la traînée" value={v.trail} min={0.15} max={1.2} step={0.01} onChange={(x) => set('trail', x)} format={percent} />
       <Slider label="Diffusion du souffle" value={v.diffuse} min={0} max={1} step={0.05} onChange={(x) => set('diffuse', x)} format={percent} />
@@ -184,14 +175,10 @@ export function PebblesSettings({ v, set, pitchCount, onDownload }) {
   const keyboard = v.range === 'keyboard';
   return (<>
     <Section title="Dessin" open>
-      <Segmented label="Style" value={v.style} options={[['line', 'Trait'], ['volume', 'Volume']]} onChange={(x) => set('style', x)} />
       <Segmented label="Alignement" value={v.align} options={[['left', 'Gauche'], ['center', 'Centre'], ['right', 'Droite']]} onChange={(x) => set('align', x)} />
-      {v.style === 'line'
-        ? <Slider label="Courbes de niveau" value={v.contours} min={0} max={5} step={1} onChange={(x) => set('contours', x)} />
-        : <Toggle label="Veines et grain" checked={v.grain} onChange={(x) => set('grain', x)} />}
+      <Slider label="Courbes de niveau" value={v.contours} min={0} max={5} step={1} onChange={(x) => set('contours', x)} />
       <Slider label="Épaisseur du trait" value={v.line} min={0.5} max={3} step={0.05} onChange={(x) => set('line', x)} format={percent} />
       <Toggle label="Cotes et noms de notes" checked={v.labels} onChange={(x) => set('labels', x)} />
-      <Toggle label="Cordes de suspension" checked={v.strings} onChange={(x) => set('strings', x)} />
       <button type="button" className="midigen_btn" onClick={onDownload} disabled={!pitchCount && !keyboard}>Télécharger en SVG</button>
     </Section>
     <Section title="Pierres" open>
@@ -209,12 +196,11 @@ export function PebblesSettings({ v, set, pitchCount, onDownload }) {
         )}
         <Slider label="Nombre maximum" value={v.maxStones} min={4} max={36} step={1} onChange={(x) => set('maxStones', x)} />
       </>)}
-      <Slider label="Irrégularité" value={v.irregular} min={0} max={1} step={0.05} onChange={(x) => set('irregular', x)} format={percent} />
       <button type="button" className="midigen_btn" onClick={() => set('seed', v.seed + 1)}>Nouveau tirage</button>
     </Section>
     <Section title="Proportions">
       <Slider label="Longueur de la plus grave" value={v.lowLength} min={0.4} max={1.1} step={0.01} onChange={(x) => set('lowLength', x)} format={percent} />
-      <Slider label="La plus aiguë, en proportion" value={v.highRatio} min={0.15} max={0.9} step={0.01} onChange={(x) => set('highRatio', x)} format={percent} />
+      <Slider label="La plus aiguë, en proportion" value={v.highRatio} min={0.08} max={0.9} step={0.01} onChange={(x) => set('highRatio', x)} format={percent} />
       <Slider label="Épaisseur" value={v.thickness} min={0.4} max={1.5} step={0.05} onChange={(x) => set('thickness', x)} format={percent} />
       <Slider label="Espacement" value={v.spacing} min={0} max={1} step={0.05} onChange={(x) => set('spacing', x)} format={percent} />
       {v.align === 'center' && <Slider label="Décalage latéral" value={v.sway} min={0} max={1} step={0.05} onChange={(x) => set('sway', x)} format={percent} />}
@@ -230,25 +216,25 @@ export function PebblesSettings({ v, set, pitchCount, onDownload }) {
   </>);
 }
 
-export function BunchSettings({ v, set, soundCount }) {
+export function MountainSettings({ v, set, soundCount }) {
   return (<>
-    <Section title="Roche" open>
-      <Segmented label="Style" value={v.style} options={[['line', 'Trait'], ['wire', 'Filaire'], ['volume', 'Volume']]} onChange={(x) => set('style', x)} />
+    <Section title="Montagne" open>
+      <Segmented label="Style" value={v.style === 'wire' ? 'wire' : 'line'} options={[['line', 'Trait'], ['wire', 'Filaire']]} onChange={(x) => set('style', x)} />
       <Slider label="Courbes de niveau" value={v.rings} min={6} max={32} step={1} onChange={(x) => set('rings', x)} />
       <Slider label="Accidents" value={v.rough} min={0} max={1} step={0.05} onChange={(x) => set('rough', x)} format={percent} />
-      <Slider label="Relief" value={v.relief} min={0.1} max={1.5} step={0.05} onChange={(x) => set('relief', x)} format={percent} />
-      <Slider label="Profondeur du dessous" value={v.under} min={0} max={1} step={0.05} onChange={(x) => set('under', x)} format={percent} />
+      <Slider label="Hauteur" value={v.relief} min={0.1} max={1.5} step={0.05} onChange={(x) => set('relief', x)} format={percent} />
+      <Slider label="Profondeur du dessous" value={v.under} min={0} max={1.2} step={0.05} onChange={(x) => set('under', x)} format={percent} />
       <Slider label="Épaisseur du trait" value={v.line} min={0.5} max={3} step={0.05} onChange={(x) => set('line', x)} format={percent} />
       <button type="button" className="midigen_btn" onClick={() => set('seed', v.seed + 1)}>Nouveau tirage</button>
     </Section>
     <Section title="Vue" open>
       <Slider label="Rotation" value={v.spin} min={-30} max={30} step={1} onChange={(x) => set('spin', x)} format={(x) => (x === 0 ? 'fixe' : x + ' °/s')} />
-      <Slider label="Inclinaison" value={v.tilt} min={10} max={90} step={1} onChange={(x) => set('tilt', x)} format={(x) => (x === 90 ? 'dessus' : x + '°')} />
+      <Slider label="Inclinaison" value={v.tilt} min={0} max={90} step={1} onChange={(x) => set('tilt', x)} format={(x) => (x === 90 ? 'dessus' : x + '°')} />
       <Slider label="Taille" value={v.size} min={0.5} max={1.4} step={0.01} onChange={(x) => set('size', x)} format={percent} />
     </Section>
     <Section title="Réaction aux frappes" open>
       {soundCount > 0 && (
-        <p className="midigen_info">{soundCount} son{soundCount > 1 ? 's' : ''} différent{soundCount > 1 ? 's' : ''}, du centre (grave) au bord (aigu).</p>
+        <p className="midigen_info">{soundCount} son{soundCount > 1 ? 's' : ''} différent{soundCount > 1 ? 's' : ''}, du sommet (grave) à la base (aigu).</p>
       )}
       <Slider label="Vibration" value={v.vibration} min={0} max={2.5} step={0.05} onChange={(x) => set('vibration', x)} format={percent} />
       <Slider label="Persistance" value={v.decay} min={0.1} max={2} step={0.05} onChange={(x) => set('decay', x)} format={(x) => x.toFixed(2) + ' s'} />
@@ -257,6 +243,64 @@ export function BunchSettings({ v, set, soundCount }) {
       <Toggle label="Couleurs des pistes" checked={v.trackColors} onChange={(x) => set('trackColors', x)} />
       {!v.trackColors && <ColorField label="Couleur de la lueur" value={v.color} onChange={(x) => set('color', x)} />}
       <Toggle label="Aperçu avec des sons de batterie" checked={v.drumSound} onChange={(x) => set('drumSound', x)} />
+    </Section>
+  </>);
+}
+
+export function ConstellationSettings({
+  v, set, pitchCount, photo, onPhoto, onRemovePhoto, videoQuality, setVideoQuality, compressing, onCancelCompression,
+  onScatter, onClearLinks,
+}) {
+  return (<>
+    <Section title="Fond : photo ou vidéo" open>
+      {compressing ? (
+        <button type="button" className="midigen_btn" onClick={onCancelCompression}>Annuler la compression</button>
+      ) : (
+        <FilePick accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,.m4v" onFiles={(files) => onPhoto(files[0])}>
+          {photo ? 'Changer de fond' : 'Choisir un fichier'}
+        </FilePick>
+      )}
+      <Segmented label="Compression des vidéos" value={videoQuality} options={[['light', 'Légère'], ['balanced', 'Équilibrée'], ['high', 'Haute']]} onChange={setVideoQuality} />
+      <p className="midigen_info">
+        {VIDEO_QUALITIES[videoQuality].side}p, environ {VIDEO_QUALITIES[videoQuality].perMinute} Mo par minute au plus, sans le son. À choisir avant d’importer.
+      </p>
+      {photo && (<>
+        <Chips items={[photo]} onRemove={onRemovePhoto} />
+        {photo.note && <p className="midigen_info">{photo.note}</p>}
+        {photo.image.live && <p className="midigen_info">La vidéo suit la lecture et boucle si le morceau est plus long. Pour le son, utilise « + Audio ».</p>}
+        <Slider label="Luminosité" value={v.photoLight} min={0.05} max={1} step={0.05} onChange={(x) => set('photoLight', x)} format={percent} />
+        <Segmented label="Cadrage" value={v.photoFit} options={[['cover', 'Remplir'], ['contain', 'Entière']]} onChange={(x) => set('photoFit', x)} />
+        <Slider label="Zoom" value={v.photoZoom} min={1} max={3} step={0.01} onChange={(x) => set('photoZoom', x)} format={percent} />
+        <Slider label="Décalage horizontal" value={v.photoX} min={-1} max={1} step={0.01} onChange={(x) => set('photoX', x)} format={percent} />
+        <Slider label="Décalage vertical" value={v.photoY} min={-1} max={1} step={0.01} onChange={(x) => set('photoY', x)} format={percent} />
+      </>)}
+    </Section>
+    <Section title="Étoiles" open>
+      <p className="midigen_info">
+        {pitchCount > 0
+          ? `${pitchCount} note${pitchCount > 1 ? 's' : ''} différente${pitchCount > 1 ? 's' : ''} → ${pitchCount} étoile${pitchCount > 1 ? 's' : ''}. Glisse-les directement sur l’image.`
+          : 'Charge un MIDI : une étoile par note différente.'}
+      </p>
+      <Slider label="Taille" value={v.size} min={0.3} max={3} step={0.05} onChange={(x) => set('size', x)} format={percent} />
+      <Slider label="Finesse des branches" value={v.thin} min={0} max={1} step={0.05} onChange={(x) => set('thin', x)} format={percent} />
+      <Slider label="Scintillement" value={v.twinkle} min={0} max={1} step={0.05} onChange={(x) => set('twinkle', x)} format={percent} />
+      <Toggle label="Noms des notes (pas dans la vidéo)" checked={v.showNames} onChange={(x) => set('showNames', x)} />
+      <button type="button" className="midigen_btn" onClick={onScatter} disabled={!pitchCount}>Redisposer au hasard</button>
+    </Section>
+    <Section title="Liaisons" open>
+      <Segmented value={v.linkMode} options={[['near', 'Proches'], ['melody', 'Mélodie'], ['manual', 'À la main']]} onChange={(x) => set('linkMode', x)} />
+      {v.linkMode === 'manual' && (<>
+        <p className="midigen_info">Clique une étoile puis une autre pour les relier (ou les séparer). Reclique la dernière pour lever le crayon.</p>
+        <button type="button" className="midigen_btn" onClick={onClearLinks} disabled={!v.links.length}>Effacer les liaisons</button>
+      </>)}
+      <Slider label="Visibilité" value={v.lineOpacity} min={0} max={1} step={0.05} onChange={(x) => set('lineOpacity', x)} format={percent} />
+      <Slider label="Épaisseur" value={v.lineWidth} min={0.5} max={3} step={0.05} onChange={(x) => set('lineWidth', x)} format={percent} />
+    </Section>
+    <Section title="Lumière" open>
+      <Slider label="Persistance" value={v.life} min={0.3} max={4} step={0.1} onChange={(x) => set('life', x)} format={seconds} />
+      <Slider label="Intensité" value={v.gain} min={0.4} max={3} step={0.05} onChange={(x) => set('gain', x)} format={decimal} />
+      <Toggle label="Couleurs des pistes" checked={v.trackColors} onChange={(x) => set('trackColors', x)} />
+      {!v.trackColors && <ColorField label="Couleur de la lumière" value={v.color} onChange={(x) => set('color', x)} />}
     </Section>
   </>);
 }

@@ -6,6 +6,35 @@ import { hasToken, logIn, logOut, listAnimations, deleteAnimation, fileUrl } fro
 
 const formatDate = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
+// Le mot de passe, avec un œil pour le relire.
+function PasswordField() {
+  const [shown, setShown] = useState(false);
+  const toggle = shown ? 'Masquer le mot de passe' : 'Afficher le mot de passe';
+  return (
+    <div className="midigen_field">
+      <span><label htmlFor="midigen_password">Mot de passe</label></span>
+      <div className="midigen_password">
+        <input
+          id="midigen_password"
+          type={shown ? 'text' : 'password'}
+          name="password"
+          autoComplete="current-password"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+        />
+        <button type="button" onClick={() => setShown(!shown)} aria-label={toggle} title={toggle}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+            <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
+            <circle cx="12" cy="12" r="2.8" />
+            {shown && <path d="M4 20L20 4" />}
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function LoginForm({ busy, run, onLogged }) {
   const submit = (e) => {
     e.preventDefault();
@@ -18,10 +47,7 @@ function LoginForm({ busy, run, onLogged }) {
         <span>Identifiant</span>
         <input type="text" name="username" autoComplete="username" required />
       </label>
-      <label className="midigen_field">
-        <span>Mot de passe</span>
-        <input type="password" name="password" autoComplete="current-password" required />
-      </label>
+      <PasswordField />
       <button type="submit" className="midigen_btn midigen_btn--primary" disabled={busy}>Se connecter</button>
     </form>
   );

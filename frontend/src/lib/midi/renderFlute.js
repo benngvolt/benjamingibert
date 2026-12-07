@@ -39,7 +39,6 @@ export function renderFlute(ctx, W, H, state, cache) {
     groups, notes, t,
     length = 0.86, width = 0.09, holeSize = 1, stub = 1, minSize = 1, minLen = 1, offMin = 0.15, offMax = 1, diffuse = 0.7, trail = 0.6, life = 1.2, gain = 1.2, maxHoles = 24,
     layout = 'random', seed = 1, trackColors = false, color = '#ffd39a', thickness = 1,
-    stumps = false, stumpMin = 2, stumpGroup = 5, stumpThick = 0.8, stumpRandom = true, stumpBare = 0.25,
   } = state;
 
   // --- Trous (recalculés seulement quand la liste des notes, la visibilité des pistes ou les réglages changent) ---
@@ -67,42 +66,15 @@ export function renderFlute(ctx, W, H, state, cache) {
 
   const off0 = Math.min(offMin, offMax), off1 = Math.max(offMin, offMax);
 
-  // --- Souches : 2 à 5 trous voisins (réglable) partagent une souche, une sorte de premier étage posé sur le tronc :
-  // une base régulière aux bords arrondis, dont le sommet est plat ; les trous partent de ce sommet. Vue de face, la
-  // base dessine sur le tronc une empreinte (comme le rond où naissent les extrusions) ; l'épaisseur de la souche
-  // (0 = simple plaque) la fait ressortir vers l'extérieur. Toutes les souches du morceau suivent le même rayon que
-  // les trous : position `u` et côté tirés pour la souche, et non plus pour chaque trou. ---
-  const gMin = Math.max(1, Math.min(stumpMin, stumpGroup)), gMax = Math.max(gMin, stumpGroup);
-  const stumpList = [];
-  if (stumps && lay.holes > 0) {
-    for (let k = 0, g = 0; k < lay.holes; g++) {
-      // Certains trous restent directement sur la flûte, entre deux souches (aucune souche ne leur est attribuée).
-      if (hash01(g, seed * 7 + 443) < stumpBare) { k++; continue; }
-      let size = gMin + Math.floor(hash01(g, seed * 7 + 401) * (gMax - gMin + 1));
-      if (lay.holes - k < size + gMin) size = lay.holes - k; // pas de groupe trop petit en reste
-      if (size < 2 && gMin >= 2) { k += size; continue; } // un trou seul : il reste sur la flûte
-      const k1 = Math.min(lay.holes - 1, k + size - 1);
-      const dir = hash01(g, seed * 7 + 409) < 0.5 ? -1 : 1;
-      const u = off0 + (off1 - off0) * hash01(g, seed * 7 + 413);
-      stumpList.push({
-        k0: k, k1, dir, u, face: Math.sqrt(Math.max(0, 1 - u * u)),
-        T: R * stumpThick * (stumpRandom ? 0.3 + 0.7 * hash01(g, seed * 7 + 419) : 1), // épaisseur (hauteur de la souche)
-      });
-      k = k1 + 1;
-    }
-  }
-  const stumpOf = (k) => stumpList.find((st) => k >= st.k0 && k <= st.k1);
   const holeAt = (k) => {
-    const st = stumpOf(k);
     const y = yOf(k);
     // Position sur le tube : on simule des extrusions qui rayonnent tout autour de l'axe, vues de face. Un trou à
     // l'angle θ part de x = R·sin θ ; son extrusion pointe vers l'extérieur, donc vers nous quand θ est proche de 0
     // (elle se raccourcit à l'écran) et sur le côté quand elle part du bord. `u` = sin θ (0 = milieu, 1 = bord).
-    // Sur une souche, tous les trous partagent le côté et l'angle de la souche, et partent de son sommet (R + T).
-    const dir = st ? st.dir : side(k);
-    const u = st ? st.u : off0 + (off1 - off0) * hash01(k, seed * 7 + 307);
+    const dir = side(k);
+    const u = off0 + (off1 - off0) * hash01(k, seed * 7 + 307);
     const face = Math.sqrt(Math.max(0, 1 - u * u)); // à quel point l'extrusion est tournée vers le spectateur
-    const xe = cx + dir * (R + (st ? st.T : 0)) * u;
+    const xe = cx + dir * R * u;
     // Grosseur et longueur tirées au hasard pour chaque trou, entre le minimum choisi et le maximum (= les curseurs).
     const rt = holeR * (minSize + (1 - minSize) * hash01(k, seed * 7 + 101)); // demi-hauteur au bout
     const len = stubLen * (minLen + (1 - minLen) * hash01(k, seed * 7 + 211));
@@ -117,10 +89,10 @@ export function renderFlute(ctx, W, H, state, cache) {
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
 
-  // --- Tube + souches : un cylindre ombré en travers pour donner du volume, avec les souches posées dessus. Ce
+  // --- Tube : un cylindre ombré en travers pour donner du volume. Ce
   // dessin ne dépend pas du temps : il est calculé une fois, puis recopié à chaque image tant que la géométrie
   // ne change pas. ---
-  const bodyKey = [W, H, length, width, thickness, lay.holes, seed, holeSize, offMin, offMax, stumps ? [stumpMin, stumpGroup, stumpThick, stumpRandom ? 1 : 0, stumpBare].join(',') : 0].join('|');
+  const bodyKey = [W, H, length, width, thickness].join('|');
   if (!cache.body || cache.bodyKey !== bodyKey) {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const c = cv.getContext('2d');
@@ -138,61 +110,6 @@ export function renderFlute(ctx, W, H, state, cache) {
     c.beginPath(); c.ellipse(cx, top, R, capRy, 0, 0, Math.PI * 2); // ouverture du haut
     c.fillStyle = '#000'; c.fill(); c.stroke();
 
-    // Souches. Chacune est une base arrondie (son empreinte sur le tronc) prolongée vers l'extérieur sur une
-    // épaisseur T, et couronnée d'un sommet plat. À plat, la base est un rectangle aux coins arrondis : sa
-    // largeur à l'écran est réduite par `face` (comme le rond des extrusions), sa hauteur couvre tout le groupe.
-    const rfMax = holeR0 * holeSize * 2.4 * fit; // pied du raccord des extrusions les plus grosses
-    const pad = rfMax * 1.15;
-    const rrect = (x, y, hw, hh, rx, ry) => {
-      c.beginPath();
-      c.moveTo(x - hw + rx, y - hh); c.lineTo(x + hw - rx, y - hh);
-      c.ellipse(x + hw - rx, y - hh + ry, rx, ry, 0, -Math.PI / 2, 0);
-      c.lineTo(x + hw, y + hh - ry);
-      c.ellipse(x + hw - rx, y + hh - ry, rx, ry, 0, 0, Math.PI / 2);
-      c.lineTo(x - hw + rx, y + hh);
-      c.ellipse(x - hw + rx, y + hh - ry, rx, ry, 0, Math.PI / 2, Math.PI);
-      c.lineTo(x - hw, y - hh + ry);
-      c.ellipse(x - hw + rx, y - hh + ry, rx, ry, 0, Math.PI, Math.PI * 1.5);
-      c.closePath();
-    };
-    // Profil de la souche, de la base (s = 0) au sommet (s = 1). Elle s'évase en douceur au pied, comme le raccord
-    // des extrusions, et son arrivée au sommet est un épaulement arrondi : ni marche ni angle vif.
-    const FLARE = 0.3;
-    const hf = (sv) => {
-      let m = 1 + FLARE * Math.pow(1 - sv, 2.2);
-      if (sv > 0.78) { const q = (sv - 0.78) / 0.22; m *= 1 - 0.1 * q * q; }
-      return m;
-    };
-    const lerpHex = (c0, c1, f) => {
-      const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-      const A = p(c0), B = p(c1);
-      return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * f)).join(',')})`;
-    };
-    for (const st of [...stumpList].reverse()) {
-      const yc = (yOf(st.k0) + yOf(st.k1)) / 2, hh0 = Math.abs(yOf(st.k0) - yOf(st.k1)) / 2 + pad;
-      const hw0 = Math.max(1.5 * unit, pad * 1.3 * st.face);
-      const xb = cx + st.dir * R * st.u, xt = cx + st.dir * (R + st.T) * st.u;
-      const shape = (xc, m) => {
-        const hh = hh0 * m, hw = Math.max(1.2 * unit, hw0 * m);
-        const ry = Math.min(hh * 0.45, pad * 0.9 * m), rx = Math.min(hw * 0.95, ry * Math.max(st.face, 0.25) + 0.001);
-        rrect(xc, yc, hw, hh, rx, ry);
-      };
-      // Flancs : l'empreinte déplacée pas à pas de la base au sommet, en rétrécissant et en s'éclaircissant.
-      const steps = Math.max(8, Math.min(60, Math.ceil(Math.max(Math.abs(xt - xb), st.T * 0.6) / 1.5)));
-      for (let i = 0; i <= steps; i++) {
-        const sv = i / steps;
-        c.fillStyle = lerpHex('#0b0b0e', '#202026', Math.pow(sv, 0.8));
-        shape(xb + (xt - xb) * sv, hf(sv)); c.fill();
-      }
-      // Empreinte sur le tronc : un trait discret qui s'efface vers l'extérieur.
-      c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = lw;
-      shape(xb, hf(0)); c.stroke();
-      // Sommet plat, un peu plus clair.
-      const tg = c.createLinearGradient(xt - hw0, yc - hh0, xt + hw0, yc + hh0);
-      tg.addColorStop(0, '#2c2c33'); tg.addColorStop(1, '#18181c');
-      shape(xt, hf(1)); c.fillStyle = tg; c.fill();
-      c.strokeStyle = 'rgba(255,255,255,0.4)'; c.stroke();
-    }
     cache.body = cv; cache.bodyKey = bodyKey;
   }
   ctx.drawImage(cache.body, 0, 0);

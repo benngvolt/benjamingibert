@@ -14,6 +14,7 @@ const FILE_FIELDS = {
   audio: { extensions: ['.wav', '.mp3', '.m4a', '.aac', '.ogg', '.flac', '.aif', '.aiff'] },
   thumbnail: { extensions: ['.jpg', '.jpeg', '.png', '.webp'] },
   video: { extensions: ['.mp4', '.webm', '.mov'] },
+  background: { extensions: ['.jpg', '.jpeg', '.png', '.webp', '.mp4'] }, // photo ou vidéo de fond
 };
 
 module.exports = { UPLOADS_DIR, TMP_DIR, MAX_UPLOAD_MB, FILE_FIELDS };

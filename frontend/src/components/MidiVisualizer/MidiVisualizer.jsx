@@ -7,7 +7,9 @@ import { renderIris } from '../../lib/midi/renderIris';
 import { renderSnow } from '../../lib/midi/renderSnow';
 import { renderFlute } from '../../lib/midi/renderFlute';
 import { renderPebbles } from '../../lib/midi/renderPebbles';
-import { renderBunch } from '../../lib/midi/renderBunch';
+import { renderMountain } from '../../lib/midi/renderMountain';
+import { renderConstellation } from '../../lib/midi/renderConstellation';
+import { syncVideo } from '../../lib/midi/backgroundVideo';
 import { loadCustomShapeImages } from '../../lib/midi/customSprite';
 
 // Composant public minimal : aucune UI de réglage, aucun export. Se synchronise uniquement sur
@@ -41,6 +43,7 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
     flute,
     pebbles,
     bunch,
+    constellation,
     tint = 0.35,
     ariaLabel,
     className,
@@ -57,6 +60,7 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
   const fluteCacheRef = useRef({});
   const pebblesCacheRef = useRef({});
   const bunchCacheRef = useRef({});
+  const constellationCacheRef = useRef({});
   const customImagesRef = useRef([]);
   const onReadyRef = useRef(onReady);
   const [songVersion, setSongVersion] = useState(0);
@@ -112,10 +116,10 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
           onReadyRef.current({
             duration: prepared.duration,
             bpm,
-            groups: prepared.groups.map(g => ({ name: g.name, drums: g.drums, noteCount: g.notes.length })),
+            groups: prepared.groups.map(g => ({ name: g.name, drums: g.drums, noteCount: g.notes.length, pitches: [...new Set(g.notes.map(n => n.pitch))] })),
             // Notes distinctes hors percussions : c'est le nombre de trous de la flûte.
             pitchCount: new Set(prepared.groups.filter(g => !g.drums).flatMap(g => g.notes.map(n => n.pitch))).size,
-            soundCount: new Set(prepared.notes.map(n => n.pitch)).size, // percussions comprises (Bunch)
+            soundCount: new Set(prepared.notes.map(n => n.pitch)).size, // percussions comprises (Mountain)
           });
         }
         setSongVersion(v => v + 1);
@@ -137,7 +141,8 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
   }, [customKey]);
 
   const renderNow = useCallback(() => {
-    const song = songRef.current;
+    // Constellation montre sa photo de fond avant même qu'un MIDI soit chargé.
+    const song = songRef.current || (mode === 'constellation' ? { groups: [], notes: [] } : null);
     const canvas = canvasRef.current;
     if (!song || !canvas) return;
     const ctx = canvas.getContext('2d');
@@ -165,9 +170,17 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
       return;
     }
     if (mode === 'bunch') {
-      renderBunch(ctx, canvas.width, canvas.height, {
+      renderMountain(ctx, canvas.width, canvas.height, {
         groups: song.groups, notes: song.notes, t, ...bunch,
       }, bunchCacheRef.current);
+      return;
+    }
+    if (mode === 'constellation') {
+      // Un fond vidéo défile en temps réel : la correction de tempo (`rate`) ne le concerne pas.
+      syncVideo(constellation?.image, audio ? Math.max(0, audio.currentTime - offset) : 0);
+      renderConstellation(ctx, canvas.width, canvas.height, {
+        groups: song.groups, notes: song.notes, t, ...constellation,
+      }, constellationCacheRef.current);
       return;
     }
     if (mode === 'snow') {
@@ -182,7 +195,7 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
       size: noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, shape, tint, customImages: customImagesRef.current, spin: spinSpeed * Math.PI / 180,
     }, spriteCacheRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [audioRef, offset, rate, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, shape, tint, customImageVersion, mode, iris, snow, flute, pebbles, bunch]);
+  }, [audioRef, offset, rate, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, shape, tint, customImageVersion, mode, iris, snow, flute, pebbles, bunch, constellation]);
 
   // Couleurs/visibilité par piste : recalculées sans reparser le fichier.
   useEffect(() => {

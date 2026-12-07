@@ -11,7 +11,9 @@ import { renderIris } from '../../lib/midi/renderIris';
 import { renderSnow } from '../../lib/midi/renderSnow';
 import { renderFlute } from '../../lib/midi/renderFlute';
 import { renderPebbles } from '../../lib/midi/renderPebbles';
-import { renderBunch } from '../../lib/midi/renderBunch';
+import { renderMountain } from '../../lib/midi/renderMountain';
+import { renderConstellation } from '../../lib/midi/renderConstellation';
+import { createFrameReader } from '../../lib/midi/backgroundVideo';
 import { loadCustomShapeImages } from '../../lib/midi/customSprite';
 import { buildSynthGraph, scheduleNote } from '../../lib/midi/synth';
 
@@ -66,11 +68,12 @@ async function renderSynthOffline(song, tracks, rate, duration, allDrums) {
 // `cancelRef` : objet { current: false } — le mettre à true depuis l'appelant annule l'export en cours.
 export async function exportVideoOffline({
   midiSources, palette, tracks, format, width, height, fps = FPS,
-  shape, customShapeSrcs, tint, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, mode, iris, snow, flute, pebbles, bunch,
+  shape, customShapeSrcs, tint, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, mode, iris, snow, flute, pebbles, bunch, constellation,
   rate, duration, offset, audioFile, synthEnabled,
   cancelRef, onProgress, onDone, onError,
 }) {
   let output = null;
+  let backdrop = null; // fond vidéo de Constellation, lu image par image
   try {
     const { groups: rawGroups } = await loadMidiSources(midiSources);
     const prepared = prepareGroups(rawGroups);
@@ -122,6 +125,11 @@ export async function exportVideoOffline({
       for (const n of song.notes) if (song.groups[n.g].visible && n.time > lastOnset) lastOnset = n.time;
       tail = Math.max(0, (lastOnset + bunch.decay * 4) / (rate || 1) - duration);
     }
+    if (mode === 'constellation' && constellation) {
+      let lastEnd = 0;
+      for (const n of song.notes) if (song.groups[n.g].visible && n.end > lastEnd) lastEnd = n.end;
+      tail = Math.max(0, (lastEnd + constellation.life * 2) / (rate || 1) - duration);
+    }
     const totalDuration = duration + tail;
 
     const willHaveAudio = !!audioFile || (synthEnabled && hasAudibleNotes(song, tracks));
@@ -139,6 +147,7 @@ export async function exportVideoOffline({
     const fluteCache = {};
     const pebblesCache = {};
     const bunchCache = {};
+    const constellationCache = {};
 
     output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
     const videoSource = new CanvasSource(canvas, { codec: 'avc', quality: QUALITY_HIGH });
@@ -159,6 +168,9 @@ export async function exportVideoOffline({
 
     const totalFrames = Math.max(1, Math.round(totalDuration * fps));
     const frameDur = 1 / fps;
+    if (mode === 'constellation' && constellation?.image?.live) {
+      backdrop = await createFrameReader(constellation.image.file, totalFrames, frameDur);
+    }
     for (let i = 0; i < totalFrames; i++) {
       if (cancelRef && cancelRef.current) { await output.cancel(); onDone && onDone({ cancelled: true }); return; }
       const elapsedReal = i * frameDur;
@@ -176,9 +188,14 @@ export async function exportVideoOffline({
           groups: song.groups, notes: song.notes, t, ...pebbles,
         }, pebblesCache);
       } else if (mode === 'bunch') {
-        renderBunch(ctx, width, height, {
+        renderMountain(ctx, width, height, {
           groups: song.groups, notes: song.notes, t, ...bunch,
         }, bunchCache);
+      } else if (mode === 'constellation') {
+        if (backdrop) await backdrop.next();
+        renderConstellation(ctx, width, height, {
+          groups: song.groups, notes: song.notes, t, ...constellation, ...(backdrop && { image: backdrop.image }),
+        }, constellationCache);
       } else if (mode === 'snow') {
         renderSnow(ctx, width, height, {
           groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...snow,
@@ -204,7 +221,8 @@ export async function exportVideoOffline({
 
     await output.finalize();
     const blob = new Blob([output.target.buffer], { type: 'video/mp4' });
-    const filename = `visuel-${mode === 'iris' ? 'irisation' : mode === 'snow' ? 'snowflake' : mode === 'flute' ? 'flute' : mode === 'pebbles' ? 'pebbles' : mode === 'bunch' ? 'bunch' : 'midi'}-${format}.mp4`;
+    const names = { notes: 'midi', iris: 'irisation', snow: 'snowflake', bunch: 'mountain' };
+    const filename = `visuel-${names[mode] || mode}-${format}.mp4`;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;
@@ -217,5 +235,7 @@ export async function exportVideoOffline({
   } catch (e) {
     if (output) { try { await output.cancel(); } catch (e2) { /* déjà arrêté */ } }
     onError && onError('Échec de l’export : ' + (e && e.message ? e.message : String(e)));
+  } finally {
+    if (backdrop) await backdrop.close();
   }
 }

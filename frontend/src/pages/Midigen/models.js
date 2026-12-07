@@ -6,7 +6,8 @@ export const MODELS = [
   { id: 'snow', name: 'Snowflake', text: 'Un flocon vibre : graves au centre, aigus à la pointe.' },
   { id: 'flute', name: 'Flûte', text: 'Chaque note allume son trou : graves en bas, aigus en haut.' },
   { id: 'pebbles', name: 'Pebbles', text: 'Un xylophone de cailloux qui vibrent et s’éclairent.' },
-  { id: 'bunch', name: 'Bunch', text: 'Pour les batteries : une roche tourne, graves au centre, aigus au bord.' },
+  { id: 'bunch', name: 'Mountain', text: 'Pour les batteries : une montagne tourne, graves au sommet, aigus à la base.' },
+  { id: 'constellation', name: 'Constellation', text: 'Une étoile par note, à placer toi-même sur une photo ou une vidéo.' },
 ];
 
 export const IRIS_MAX_COLORS = 6;
@@ -31,16 +32,23 @@ export const DEFAULTS = {
   flute: {
     length: 0.86, width: 0.09, holeSize: 1, stub: 1.5, minSize: 0.55, minLen: 0.55, offMin: 0.15, offMax: 1,
     maxHoles: 24, layout: 'random', seed: 1, trail: 0.6, diffuse: 0.7,
-    stumps: false, stumpMin: 2, stumpGroup: 5, stumpThick: 0.8, stumpRandom: true, stumpBare: 0.25,
     life: 1.2, gain: 1.2, thickness: 1, trackColors: false, color: '#ffd39a',
   },
+  // « bunch » : identifiant du modèle Mountain
   bunch: {
-    style: 'line', rings: 18, rough: 0.65, relief: 0.8, under: 0.45, seed: 1, size: 1, tilt: 52, spin: 8,
+    style: 'line', rings: 22, rough: 0.85, relief: 1, under: 0.7, seed: 1, size: 1, tilt: 11, spin: 8,
     line: 1, band: 0.07, vibration: 1, decay: 0.5, gain: 1.2, trackColors: false, color: '#ffd39a', drumSound: true,
   },
+  // `positions` : les étoiles déplacées à la main, { note: [x, y] } ; `links` : les liaisons tracées à la main.
+  constellation: {
+    positions: {}, links: [], linkMode: 'near', seed: 1, showNames: false,
+    size: 1, thin: 0.7, twinkle: 0.4, lineOpacity: 0.45, lineWidth: 1,
+    life: 1.4, gain: 1.2, trackColors: false, color: '#ffd39a',
+    photoFit: 'cover', photoZoom: 1, photoX: 0, photoY: 0, photoLight: 0.55,
+  },
   pebbles: {
-    range: 'played', keyLow: 21, keyHigh: 108, maxStones: 20, irregular: 0.75, seed: 1, lowLength: 0.74, highRatio: 0.36, thickness: 1, spacing: 0.2, sway: 0.3,
-    style: 'line', align: 'center', contours: 2, labels: true, strings: true, grain: true, line: 1, vibration: 1, life: 1.4, gain: 1.2, ripple: 0.5, trackColors: false, color: '#ffd39a',
+    range: 'played', keyLow: 21, keyHigh: 108, maxStones: 20, seed: 1, lowLength: 0.74, highRatio: 0.18, thickness: 1, spacing: 0.2, sway: 0.3,
+    align: 'center', contours: 2, labels: true, line: 1, vibration: 1, life: 1.4, gain: 1.2, ripple: 0.5, trackColors: false, color: '#ffd39a',
   },
 };
 

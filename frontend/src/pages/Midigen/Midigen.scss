@@ -202,7 +202,11 @@
         }
 
         @media only screen and (min-width: 1000px) {
-            grid-template-columns: repeat(6, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        @media only screen and (min-width: 1200px) {
+            grid-template-columns: repeat(7, minmax(0, 1fr));
         }
     }
 
@@ -282,7 +286,7 @@
     }
 
     &_tabs {
-        width: min(100%, 560px);
+        width: min(100%, 660px);
     }
 
     &_actions {
@@ -824,6 +828,40 @@
         }
     }
 
+    // L'œil du mot de passe, posé dans le champ.
+    &_password {
+        position: relative;
+
+        input[type] {
+            padding-right: 36px;
+        }
+
+        button {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 34px;
+            height: 28px;
+            display: grid;
+            place-items: center;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            cursor: pointer;
+
+            &:hover,
+            &:focus-visible {
+                color: var(--ink);
+            }
+
+            svg {
+                width: 15px;
+                height: 15px;
+            }
+        }
+    }
+
     select {
         padding-right: 26px;
         cursor: pointer;
@@ -948,6 +986,69 @@
     }
     50% {
         opacity: 0.45;
+    }
+}
+
+// ---------- Constellation : poignées des étoiles, posées sur l'aperçu ----------
+
+.midigen_stars {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.midigen_star {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 10px;
+    cursor: grab;
+    touch-action: none;
+
+    span {
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        transform: translateX(-50%);
+        text-shadow: 0 0 4px #000, 0 0 2px #000;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    // Au survol de l'image, un cercle discret signale ce qui peut être déplacé.
+    .midigen_stars:hover & {
+        border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .midigen_stars &:hover,
+    .midigen_stars &:focus-visible,
+    .midigen_stars &.midigen_star--dragged {
+        border-color: rgba(255, 255, 255, 0.8);
+    }
+
+    .midigen_stars &.midigen_star--selected {
+        border-color: #ffd39a;
+        box-shadow: 0 0 0 2px rgba(255, 211, 154, 0.45);
+    }
+
+    &:hover span,
+    &:focus-visible span,
+    &--dragged span,
+    &--selected span,
+    .midigen_stars--names & span {
+        opacity: 1;
+    }
+
+    &--dragged {
+        cursor: grabbing;
     }
 }
 

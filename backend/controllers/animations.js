@@ -2,7 +2,7 @@ const Animation = require('../models/animation');
 const Assembly = require('../models/assembly');
 const { saveWithFiles, readData, pick, removeFolder, discardReceived } = require('../utils/files');
 
-const FILES = ['midi', 'shapes', 'audio', 'thumbnail', 'video'];
+const FILES = ['midi', 'shapes', 'audio', 'thumbnail', 'video', 'background'];
 const EDITABLE = ['title', 'model', 'format', 'settings', 'playback', 'tracks', 'duration'];
 
 const notFound = (res) => res.status(404).json({ error: 'Animation introuvable.' });

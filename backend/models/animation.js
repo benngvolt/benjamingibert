@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const fileSchema = require('./file');
 
 // Les identifiants sont ceux de frontend/src/pages/Midigen/models.js
-const MODELS = ['notes', 'iris', 'snow', 'flute', 'pebbles', 'bunch'];
+const MODELS = ['notes', 'iris', 'snow', 'flute', 'pebbles', 'bunch', 'constellation'];
 const FORMATS = ['portrait', 'carre', 'paysage'];
 
 // Tout ce qu'il faut pour rouvrir un visuel dans Midigen et le retrouver à l'identique.
@@ -35,6 +35,7 @@ const animationSchema = new mongoose.Schema({
   audio: { type: fileSchema, default: null },
   thumbnail: { type: fileSchema, default: null },
   video: { type: fileSchema, default: null },    // vidéo exportée
+  background: { type: fileSchema, default: null }, // photo ou vidéo de fond (Constellation)
 }, { timestamps: true, minimize: false });
 
 module.exports = mongoose.model('Animation', animationSchema);

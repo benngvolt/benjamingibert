@@ -87,6 +87,7 @@ Requête `multipart/form-data` : le champ `data` porte le contenu en JSON, les f
 | `audio` | oui | oui | wav, mp3, m4a, aac, ogg, flac, aif, aiff |
 | `thumbnail` | oui | oui | jpg, jpeg, png, webp |
 | `video` | oui | oui | mp4, webm, mov |
+| `background` | oui | | jpg, jpeg, png, webp, mp4 |
 
 À la modification : un champ envoyé remplace son contenu, `"remove": ["audio"]` dans `data` le vide, les autres ne bougent pas. 500 Mo par fichier au plus (`MAX_UPLOAD_MB`).
 
@@ -100,6 +101,6 @@ await fetch(`${API_URL}/api/animations`, { method: 'POST', headers: { Authorizat
 
 ## Données
 
-**Animation** — `title`, `model` (notes, iris, snow, flute, pebbles, bunch), `format` (portrait, carre, paysage), `settings` (réglages du modèle, forme libre), `playback` (palette, headPosition, offset, realBpm, volume, synthEnabled), `tracks` (`{ visible, color }` par piste), `duration`, et les fichiers.
+**Animation** — `title`, `model` (notes, iris, snow, flute, pebbles, bunch, constellation), `format` (portrait, carre, paysage), `settings` (réglages du modèle, forme libre), `playback` (palette, headPosition, offset, realBpm, volume, synthEnabled), `tracks` (`{ visible, color }` par piste), `duration`, et les fichiers.
 
 **Montage** — `title`, `format`, `clips` et les fichiers. Un clip : `animation`, `start`, `trimStart`, `duration`, `layer`, `opacity`, `volume`, `fadeIn`, `fadeOut`.

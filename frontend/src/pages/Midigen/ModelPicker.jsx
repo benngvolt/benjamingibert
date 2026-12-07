@@ -6,7 +6,8 @@ import { renderIris } from '../../lib/midi/renderIris';
 import { renderSnow } from '../../lib/midi/renderSnow';
 import { renderFlute } from '../../lib/midi/renderFlute';
 import { renderPebbles } from '../../lib/midi/renderPebbles';
-import { renderBunch } from '../../lib/midi/renderBunch';
+import { renderMountain } from '../../lib/midi/renderMountain';
+import { renderConstellation } from '../../lib/midi/renderConstellation';
 
 // Petit morceau inventé, uniquement pour dessiner les aperçus des modèles.
 const LOOP = 6;
@@ -33,8 +34,9 @@ function draw(mode, ctx, W, H, song, t, cache) {
   if (mode === 'iris') renderIris(ctx, W, H, { ...base, head: 0.45, ...irisProps(DEFAULTS.iris) }, cache);
   else if (mode === 'snow') renderSnow(ctx, W, H, { ...base, ...snowProps(DEFAULTS.snow), size: 0.95, thickness: 1.6 }, cache);
   else if (mode === 'flute') renderFlute(ctx, W, H, { ...base, ...DEFAULTS.flute, width: 0.12 }, cache);
-  else if (mode === 'bunch') renderBunch(ctx, W, H, { ...base, ...DEFAULTS.bunch, size: 1.08, rings: 14, line: 1.6 }, cache);
+  else if (mode === 'bunch') renderMountain(ctx, W, H, { ...base, ...DEFAULTS.bunch, size: 1.05, rings: 16, line: 1.5 }, cache);
   else if (mode === 'pebbles') renderPebbles(ctx, W, H, { ...base, ...DEFAULTS.pebbles, maxStones: 9, lowLength: 0.98, line: 1.6, labels: false }, cache);
+  else if (mode === 'constellation') renderConstellation(ctx, W, H, { ...base, ...DEFAULTS.constellation, size: 1.9, lineWidth: 2.2, seed: 4 }, cache);
   else {
     const n = DEFAULTS.notes;
     cache.sprites = cache.sprites || [];
