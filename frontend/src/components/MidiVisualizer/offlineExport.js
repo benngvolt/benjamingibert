@@ -13,6 +13,7 @@ import { renderFlute } from '../../lib/midi/renderFlute';
 import { renderPebbles } from '../../lib/midi/renderPebbles';
 import { renderMountain } from '../../lib/midi/renderMountain';
 import { renderConstellation } from '../../lib/midi/renderConstellation';
+import { renderGemstones } from '../../lib/midi/renderGemstones';
 import { createFrameReader } from '../../lib/midi/backgroundVideo';
 import { loadCustomShapeImages } from '../../lib/midi/customSprite';
 import { buildSynthGraph, scheduleNote } from '../../lib/midi/synth';
@@ -68,7 +69,7 @@ async function renderSynthOffline(song, tracks, rate, duration, allDrums) {
 // `cancelRef` : objet { current: false } — le mettre à true depuis l'appelant annule l'export en cours.
 export async function exportVideoOffline({
   midiSources, palette, tracks, format, width, height, fps = FPS,
-  shape, customShapeSrcs, tint, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, mode, iris, snow, flute, pebbles, bunch, constellation, backdrop,
+  shape, customShapeSrcs, tint, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, mode, iris, snow, flute, pebbles, bunch, constellation, gemstones, backdrop,
   rate, duration, offset, audioFile, synthEnabled,
   cancelRef, onProgress, onDone, onError,
 }) {
@@ -130,6 +131,12 @@ export async function exportVideoOffline({
       for (const n of song.notes) if (song.groups[n.g].visible && n.end > lastEnd) lastEnd = n.end;
       tail = Math.max(0, (lastEnd + constellation.life * 2) / (rate || 1) - duration);
     }
+    if (mode === 'gemstones' && gemstones) {
+      // La dernière pierre finit de bouger.
+      let lastEnd = 0;
+      for (const n of song.notes) if (song.groups[n.g].visible && n.end > lastEnd) lastEnd = n.end;
+      tail = Math.max(0, (lastEnd + gemstones.life * 2.5) / (rate || 1) - duration);
+    }
     const totalDuration = duration + tail;
 
     const willHaveAudio = !!audioFile || (synthEnabled && hasAudibleNotes(song, tracks));
@@ -147,6 +154,7 @@ export async function exportVideoOffline({
     const fluteCache = {};
     const pebblesCache = {};
     const bunchCache = {};
+    const gemstonesCache = {};
 
     output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
     const videoSource = new CanvasSource(canvas, { codec: 'avc', quality: QUALITY_HIGH });
@@ -194,6 +202,10 @@ export async function exportVideoOffline({
         renderConstellation(ctx, width, height, {
           groups: song.groups, notes: song.notes, t, ...constellation, ...under,
         });
+      } else if (mode === 'gemstones') {
+        renderGemstones(ctx, width, height, {
+          groups: song.groups, notes: song.notes, t, ...gemstones, ...under,
+        }, gemstonesCache);
       } else if (mode === 'snow') {
         renderSnow(ctx, width, height, {
           groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...snow, ...under,

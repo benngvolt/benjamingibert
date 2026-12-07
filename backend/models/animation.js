@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const fileSchema = require('./file');
 
 // Les identifiants sont ceux de frontend/src/pages/Midigen/models.js
-const MODELS = ['notes', 'iris', 'snow', 'flute', 'pebbles', 'bunch', 'constellation'];
+const MODELS = ['notes', 'iris', 'snow', 'flute', 'pebbles', 'bunch', 'constellation', 'gemstones'];
 const FORMATS = ['portrait', 'carre', 'paysage'];
 
 // Tout ce qu'il faut pour rouvrir un visuel dans Midigen et le retrouver à l'identique.

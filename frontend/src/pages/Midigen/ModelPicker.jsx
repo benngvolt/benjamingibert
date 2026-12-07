@@ -8,6 +8,7 @@ import { renderFlute } from '../../lib/midi/renderFlute';
 import { renderPebbles } from '../../lib/midi/renderPebbles';
 import { renderMountain } from '../../lib/midi/renderMountain';
 import { renderConstellation } from '../../lib/midi/renderConstellation';
+import { renderGemstones } from '../../lib/midi/renderGemstones';
 
 // Petit morceau inventé, uniquement pour dessiner les aperçus des modèles.
 const LOOP = 6;
@@ -37,6 +38,7 @@ function draw(mode, ctx, W, H, song, t, cache) {
   else if (mode === 'bunch') renderMountain(ctx, W, H, { ...base, ...DEFAULTS.bunch, size: 1.05, rings: 16, line: 1.5 }, cache);
   else if (mode === 'pebbles') renderPebbles(ctx, W, H, { ...base, ...DEFAULTS.pebbles, maxStones: 9, lowLength: 0.98, line: 1.6, labels: false }, cache);
   else if (mode === 'constellation') renderConstellation(ctx, W, H, { ...base, ...DEFAULTS.constellation, size: 1.9, lineWidth: 2.2, seed: 4 });
+  else if (mode === 'gemstones') renderGemstones(ctx, W, H, { ...base, ...DEFAULTS.gemstones, seed: 3 }, cache);
   else {
     const n = DEFAULTS.notes;
     cache.sprites = cache.sprites || [];

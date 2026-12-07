@@ -101,6 +101,6 @@ await fetch(`${API_URL}/api/animations`, { method: 'POST', headers: { Authorizat
 
 ## Données
 
-**Animation** — `title`, `model` (notes, iris, snow, flute, pebbles, bunch, constellation), `format` (portrait, carre, paysage), `settings` (réglages du modèle, forme libre), `playback` (palette, headPosition, offset, realBpm, volume, synthEnabled), `tracks` (`{ visible, color }` par piste), `duration`, et les fichiers.
+**Animation** — `title`, `model` (notes, iris, snow, flute, pebbles, bunch, constellation, gemstones), `format` (portrait, carre, paysage), `settings` (réglages du modèle, forme libre), `playback` (palette, headPosition, offset, realBpm, volume, synthEnabled), `tracks` (`{ visible, color }` par piste), `duration`, et les fichiers.
 
 **Montage** — `title`, `format`, `clips` et les fichiers. Un clip : `animation`, `start`, `trimStart`, `duration`, `layer`, `opacity`, `volume`, `fadeIn`, `fadeOut`.

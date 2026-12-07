@@ -16,7 +16,7 @@ import ModelPicker from './ModelPicker';
 import Library from './Library';
 import { saveAnimation, downloadFile } from '../../lib/midigenApi';
 import { MODELS, DEFAULTS, irisProps, snowProps } from './models';
-import { FlowSettings, IrisSettings, SnowSettings, FluteSettings, PebblesSettings, MountainSettings, ConstellationSettings, BackdropSettings } from './ModelSettings';
+import { FlowSettings, IrisSettings, SnowSettings, FluteSettings, PebblesSettings, MountainSettings, ConstellationSettings, GemstonesSettings, BackdropSettings } from './ModelSettings';
 import { Section, Slider, Toggle, FilePick, Chips } from './controls';
 
 const FORMAT_LABELS = { portrait: '3:5', carre: '1:1', paysage: '5:3' };
@@ -123,6 +123,7 @@ function Midigen() {
   const [pebbles, setPebbles, resetPebbles, loadPebbles] = useSettings(DEFAULTS.pebbles);
   const [bunch, setBunch, resetBunch, loadBunch] = useSettings(DEFAULTS.bunch);
   const [stars, setStars, resetStars, loadStars] = useSettings(DEFAULTS.constellation);
+  const [gemstones, setGemstones, resetGemstones, loadGemstones] = useSettings(DEFAULTS.gemstones);
   const [photo, setPhoto] = useState(null); // le fond : photo ou vidéo
   const [videoQuality, setVideoQuality] = useState('balanced');
   const [compressing, setCompressing] = useState(false);
@@ -163,7 +164,7 @@ function Midigen() {
       : null
   ), [tracks, trackMeta, mode]);
 
-  // Constellation : une étoile par note différente des pistes actives.
+  // Constellation et Gemstones : un élément par note différente des pistes actives.
   const starPitches = useMemo(() => {
     if (!trackMeta || !shownTracks) return [];
     const set = new Set(trackMeta.flatMap((meta, i) => (shownTracks[i]?.visible ? meta.pitches : [])));
@@ -662,6 +663,7 @@ function Midigen() {
       pebbles,
       bunch,
       constellation,
+      gemstones,
       backdrop,
       rate,
       duration,
@@ -723,6 +725,7 @@ function Midigen() {
     else if (mode === 'flute') resetFlute();
     else if (mode === 'pebbles') resetPebbles();
     else if (mode === 'constellation') { if (!keepPlacement()) resetStars(); }
+    else if (mode === 'gemstones') resetGemstones();
     else resetBunch();
   };
 
@@ -775,7 +778,7 @@ function Midigen() {
       format,
       // Le cadrage du fond s'enregistre avec les réglages du modèle (voir handleOpen).
       settings: {
-        ...{ notes: flow, iris: irisValues, snow: snowValues, flute, pebbles, bunch, constellation: stars }[mode],
+        ...{ notes: flow, iris: irisValues, snow: snowValues, flute, pebbles, bunch, constellation: stars, gemstones }[mode],
         ...(photo ? framing : {}),
       },
       playback: {
@@ -844,7 +847,7 @@ function Midigen() {
     setOffset(playback.offset);
     setVolume(playback.volume);
     setSynthEnabled(playback.synthEnabled);
-    const load = { notes: loadFlow, iris: loadIris, snow: loadSnow, flute: loadFlute, pebbles: loadPebbles, bunch: loadBunch, constellation: loadStars };
+    const load = { notes: loadFlow, iris: loadIris, snow: loadSnow, flute: loadFlute, pebbles: loadPebbles, bunch: loadBunch, constellation: loadStars, gemstones: loadGemstones };
     const entries = Object.entries(saved.settings || {});
     loadFraming(Object.fromEntries(entries.filter(([key]) => key in DEFAULTS.backdrop)));
     load[saved.model](Object.fromEntries(entries.filter(([key]) => !(key in DEFAULTS.backdrop))));
@@ -957,6 +960,7 @@ function Midigen() {
                 pebbles={pebbles}
                 bunch={bunch}
                 constellation={constellation}
+                gemstones={gemstones}
                 backdrop={backdrop}
                 tint={tint}
                 onReady={handleReady}
@@ -1053,6 +1057,7 @@ function Midigen() {
                 onScatter={scatterStars} onClearLinks={() => setStars('links', [])}
               />
             )}
+            {mode === 'gemstones' && <GemstonesSettings v={gemstones} set={setGemstones} pitchCount={starPitches.length} />}
             {mode !== 'constellation' && backdropSettings}
           </div>
 

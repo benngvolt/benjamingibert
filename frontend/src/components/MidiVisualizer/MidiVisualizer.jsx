@@ -9,6 +9,7 @@ import { renderFlute } from '../../lib/midi/renderFlute';
 import { renderPebbles } from '../../lib/midi/renderPebbles';
 import { renderMountain } from '../../lib/midi/renderMountain';
 import { renderConstellation } from '../../lib/midi/renderConstellation';
+import { renderGemstones } from '../../lib/midi/renderGemstones';
 import { syncVideo } from '../../lib/midi/backgroundVideo';
 import { paintBase } from '../../lib/midi/backdrop';
 import { loadCustomShapeImages } from '../../lib/midi/customSprite';
@@ -45,6 +46,7 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
     pebbles,
     bunch,
     constellation,
+    gemstones,
     backdrop, // fond commun : { image, photoFit, photoZoom, photoX, photoY, photoLight }
     tint = 0.35,
     ariaLabel,
@@ -62,6 +64,7 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
   const fluteCacheRef = useRef({});
   const pebblesCacheRef = useRef({});
   const bunchCacheRef = useRef({});
+  const gemstonesCacheRef = useRef({});
   const customImagesRef = useRef([]);
   const onReadyRef = useRef(onReady);
   const [songVersion, setSongVersion] = useState(0);
@@ -188,6 +191,12 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
       });
       return;
     }
+    if (mode === 'gemstones') {
+      renderGemstones(ctx, canvas.width, canvas.height, {
+        groups: song.groups, notes: song.notes, t, ...gemstones, ...backdrop,
+      }, gemstonesCacheRef.current);
+      return;
+    }
     if (mode === 'snow') {
       renderSnow(ctx, canvas.width, canvas.height, {
         groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...snow, ...backdrop,
@@ -200,7 +209,7 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
       size: noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, shape, tint, customImages: customImagesRef.current, spin: spinSpeed * Math.PI / 180, ...backdrop,
     }, spriteCacheRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [audioRef, offset, rate, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, shape, tint, customImageVersion, mode, iris, snow, flute, pebbles, bunch, constellation, backdrop]);
+  }, [audioRef, offset, rate, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, shape, tint, customImageVersion, mode, iris, snow, flute, pebbles, bunch, constellation, gemstones, backdrop]);
 
   // Couleurs/visibilité par piste : recalculées sans reparser le fichier.
   useEffect(() => {

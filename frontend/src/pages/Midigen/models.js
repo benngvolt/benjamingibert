@@ -8,6 +8,7 @@ export const MODELS = [
   { id: 'pebbles', name: 'Pebbles', text: 'Un xylophone de cailloux qui vibrent et s’éclairent.' },
   { id: 'bunch', name: 'Mountain', text: 'Pour les batteries : une montagne tourne, graves au sommet, aigus à la base.' },
   { id: 'constellation', name: 'Constellation', text: 'Une étoile par note, à placer toi-même sur une photo ou une vidéo.' },
+  { id: 'gemstones', name: 'Gemstones', text: 'Une pierre veinée par note, qui s’agite et s’éclaire quand elle joue.' },
 ];
 
 export const IRIS_MAX_COLORS = 6;
@@ -44,6 +45,10 @@ export const DEFAULTS = {
     positions: {}, links: [], linkMode: 'near', seed: 1, showNames: false,
     size: 1, thin: 0.7, twinkle: 0.4, lineOpacity: 0.45, lineWidth: 1,
     life: 1.4, gain: 1.2, trackColors: false, color: '#ffd39a',
+  },
+  gemstones: {
+    seed: 1, gap: 0.04, relief: 1, stroke: '#ffffff', shade: 0,
+    motion: 1, life: 0.9, gain: 1.2, color: '#ffd39a', trackColors: false,
   },
   // Cadrage du fond (photo ou vidéo), commun à tous les modèles.
   backdrop: { photoFit: 'cover', photoZoom: 1, photoX: 0, photoY: 0, photoLight: 0.55, photoBlur: 0 },

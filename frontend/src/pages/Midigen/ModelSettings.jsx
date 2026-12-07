@@ -309,3 +309,27 @@ export function ConstellationSettings({ v, set, pitchCount, onScatter, onClearLi
     </Section>
   </>);
 }
+
+export function GemstonesSettings({ v, set, pitchCount }) {
+  return (<>
+    <Section title="Pierres" open>
+      <p className="midigen_info">
+        {pitchCount > 0
+          ? `${pitchCount} note${pitchCount > 1 ? 's' : ''} différente${pitchCount > 1 ? 's' : ''} → ${pitchCount} pierre${pitchCount > 1 ? 's' : ''}, les plus grosses pour les plus graves.`
+          : 'Charge un MIDI : une pierre par note différente.'}
+      </p>
+      <Slider label="Espacement" value={v.gap} min={0} max={0.45} step={0.01} onChange={(x) => set('gap', x)} format={percent} />
+      <Slider label="Tranche en relief" value={v.relief} min={0} max={2} step={0.05} onChange={(x) => set('relief', x)} format={percent} />
+      <Slider label="Intérieur noir (sur photo ou vidéo)" value={v.shade} min={0} max={1} step={0.05} onChange={(x) => set('shade', x)} format={percent} />
+      <ColorField label="Couleur du trait" value={v.stroke} onChange={(x) => set('stroke', x)} />
+      <button type="button" className="midigen_btn" onClick={() => set('seed', v.seed + 1)}>Nouveau tirage</button>
+    </Section>
+    <Section title="Mouvement et lueur" open>
+      <Slider label="Amplitude du mouvement" value={v.motion} min={0} max={2.5} step={0.05} onChange={(x) => set('motion', x)} format={percent} />
+      <Slider label="Persistance" value={v.life} min={0.3} max={4} step={0.1} onChange={(x) => set('life', x)} format={seconds} />
+      <Slider label="Intensité de la lueur" value={v.gain} min={0} max={2} step={0.05} onChange={(x) => set('gain', x)} format={decimal} />
+      <Toggle label="Couleurs des pistes" checked={v.trackColors} onChange={(x) => set('trackColors', x)} />
+      {!v.trackColors && <ColorField label="Couleur de la lueur" value={v.color} onChange={(x) => set('color', x)} />}
+    </Section>
+  </>);
+}
