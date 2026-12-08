@@ -43,6 +43,12 @@ export const deleteAnimation = (id) => request(`/api/animations/${id}`, { method
 // Sans identifiant : nouvelle animation. `body` est un FormData (champ « data » en JSON, puis les fichiers).
 export const saveAnimation = (id, body) => request(id ? `/api/animations/${id}` : '/api/animations', { method: id ? 'PUT' : 'POST', body });
 
+// Les montages : plusieurs animations dans un même cadre.
+export const listAssemblies = () => request('/api/assemblies');
+export const getAssembly = (id) => request(`/api/assemblies/${id}`); // avec ses animations complètes
+export const deleteAssembly = (id) => request(`/api/assemblies/${id}`, { method: 'DELETE' });
+export const saveAssembly = (id, body) => request(id ? `/api/assemblies/${id}` : '/api/assemblies', { method: id ? 'PUT' : 'POST', body });
+
 export const fileUrl = (file) => API_URL + file.url;
 
 // Rapatrie un fichier enregistré : il est ensuite traité comme un fichier choisi sur l'ordinateur.

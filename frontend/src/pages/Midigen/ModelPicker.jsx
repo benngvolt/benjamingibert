@@ -103,7 +103,7 @@ function Card({ model, onPick }) {
   );
 }
 
-export default function ModelPicker({ onPick, onLibrary, fileCount }) {
+export default function ModelPicker({ onPick, onMontage, onLibrary, fileCount }) {
   return (
     <div className="midigen_picker">
       <header>
@@ -114,6 +114,11 @@ export default function ModelPicker({ onPick, onLibrary, fileCount }) {
         {MODELS.map((m) => <Card key={m.id} model={m} onPick={onPick} />)}
       </div>
       <button type="button" className="midigen_btn midigen_picker_library" onClick={onLibrary}>Mes visuels enregistrés</button>
+      {/* Un autre espace de travail, qui part des visuels enregistrés : ce n'est pas un modèle de plus. */}
+      <button type="button" className="midigen_space" onClick={onMontage}>
+        <strong>Montage</strong>
+        <span>Assemble et superpose tes visuels enregistrés sur une même surface.</span>
+      </button>
     </div>
   );
 }

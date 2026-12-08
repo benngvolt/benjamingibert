@@ -2,14 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import './MidiVisualizer.scss';
 import { useInView } from '../../utils/useInView';
 import { loadMidiSources, prepareGroups, applyStyling, computeRange } from '../../lib/midi/song';
-import { renderFrame } from '../../lib/midi/renderFrame';
-import { renderIris } from '../../lib/midi/renderIris';
-import { renderSnow } from '../../lib/midi/renderSnow';
-import { renderFlute } from '../../lib/midi/renderFlute';
-import { renderPebbles } from '../../lib/midi/renderPebbles';
-import { renderMountain } from '../../lib/midi/renderMountain';
-import { renderConstellation } from '../../lib/midi/renderConstellation';
-import { renderGemstones } from '../../lib/midi/renderGemstones';
+import { renderVisual } from '../../lib/midi/renderVisual';
 import { syncVideo } from '../../lib/midi/backgroundVideo';
 import { paintBase } from '../../lib/midi/backdrop';
 import { loadCustomShapeImages } from '../../lib/midi/customSprite';
@@ -58,13 +51,7 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const songRef = useRef(null);
-  const spriteCacheRef = useRef([]);
-  const irisCacheRef = useRef({});
-  const snowCacheRef = useRef({});
-  const fluteCacheRef = useRef({});
-  const pebblesCacheRef = useRef({});
-  const bunchCacheRef = useRef({});
-  const gemstonesCacheRef = useRef({});
+  const cacheRef = useRef({}); // calques gardés d'une image à l'autre, par modèle
   const customImagesRef = useRef([]);
   const onReadyRef = useRef(onReady);
   const [songVersion, setSongVersion] = useState(0);
@@ -109,7 +96,7 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
   useEffect(() => {
     let cancelled = false;
     songRef.current = null;
-    spriteCacheRef.current = [];
+    delete cacheRef.current.notes;
     if (!midiSrcKey) { setSongVersion(v => v + 1); return; }
     loadMidiSources(midiSrc)
       .then(({ groups: rawGroups, bpm }) => {
@@ -161,53 +148,13 @@ const MidiVisualizer = forwardRef(function MidiVisualizer(
       if (backdrop) paintBase(ctx, canvas.width, canvas.height, backdrop);
       return;
     }
-    if (mode === 'iris') {
-      renderIris(ctx, canvas.width, canvas.height, {
-        groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, head: headPosition, ...iris, ...backdrop,
-      }, irisCacheRef.current);
-      return;
-    }
-    if (mode === 'flute') {
-      renderFlute(ctx, canvas.width, canvas.height, {
-        groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...flute, ...backdrop,
-      }, fluteCacheRef.current);
-      return;
-    }
-    if (mode === 'pebbles') {
-      renderPebbles(ctx, canvas.width, canvas.height, {
-        groups: song.groups, notes: song.notes, t, ...pebbles, ...backdrop,
-      }, pebblesCacheRef.current);
-      return;
-    }
-    if (mode === 'bunch') {
-      renderMountain(ctx, canvas.width, canvas.height, {
-        groups: song.groups, notes: song.notes, t, ...bunch, ...backdrop,
-      }, bunchCacheRef.current);
-      return;
-    }
-    if (mode === 'constellation') {
-      renderConstellation(ctx, canvas.width, canvas.height, {
-        groups: song.groups, notes: song.notes, t, ...constellation, ...backdrop,
-      });
-      return;
-    }
-    if (mode === 'gemstones') {
-      renderGemstones(ctx, canvas.width, canvas.height, {
-        groups: song.groups, notes: song.notes, t, ...gemstones, ...backdrop,
-      }, gemstonesCacheRef.current);
-      return;
-    }
-    if (mode === 'snow') {
-      renderSnow(ctx, canvas.width, canvas.height, {
-        groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...snow, ...backdrop,
-      }, snowCacheRef.current);
-      return;
-    }
-    renderFrame(ctx, canvas.width, canvas.height, {
-      groups: song.groups, notes: song.notes, t,
-      lo: song.lo, hi: song.hi, secs: secondsVisible, head: headPosition,
-      size: noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, shape, tint, customImages: customImagesRef.current, spin: spinSpeed * Math.PI / 180, ...backdrop,
-    }, spriteCacheRef.current);
+    const settings = {
+      notes: { secondsVisible, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, shape, tint, spinSpeed },
+      iris, snow, flute, pebbles, bunch, constellation, gemstones,
+    }[mode];
+    renderVisual(ctx, canvas.width, canvas.height, {
+      mode, song, t, head: headPosition, settings, customImages: customImagesRef.current, backdrop,
+    }, cacheRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audioRef, offset, rate, secondsVisible, headPosition, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, spinSpeed, shape, tint, customImageVersion, mode, iris, snow, flute, pebbles, bunch, constellation, gemstones, backdrop]);
 

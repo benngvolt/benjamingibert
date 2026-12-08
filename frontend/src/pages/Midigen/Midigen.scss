@@ -72,6 +72,53 @@
         align-self: center;
     }
 
+    // L'espace Montage, séparé des modèles par un filet.
+    &_space {
+        display: grid;
+        gap: 4px;
+        justify-items: center;
+        width: min(100%, 520px);
+        margin: 0 auto;
+        padding: 18px 16px;
+        border: 1px solid var(--line-frame);
+        border-radius: 3px;
+        background: var(--bg);
+        color: var(--text);
+        font: inherit;
+        text-align: center;
+        cursor: pointer;
+        position: relative;
+        transition: background-color var(--ease), color var(--ease);
+
+        &::before {
+            content: '';
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            width: min(80vw, 900px);
+            border-top: 1px solid var(--line);
+            transform: translateX(-50%);
+        }
+
+        strong {
+            color: var(--ink);
+            font-size: 12px;
+            font-weight: 400;
+            letter-spacing: 0.28em;
+            text-transform: uppercase;
+        }
+
+        span {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        &:hover,
+        &:focus-visible {
+            background: rgba(255, 255, 255, 0.1);
+        }
+    }
+
     // ---------- Enregistrement et bibliothèque ----------
 
     &_dialog {
@@ -310,6 +357,131 @@
         flex-wrap: wrap;
         gap: 6px;
         margin-left: auto;
+    }
+
+    &_bar_title {
+        margin: 0;
+        color: var(--ink);
+        font-size: 11px;
+        font-weight: 400;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+    }
+
+    // ---------- Montage : l'aperçu, les cadres posés dessus, la liste des visuels ----------
+
+    &_montageCanvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: #000;
+    }
+
+    &_layers {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        touch-action: none;
+
+        &--over {
+            cursor: grab;
+        }
+
+        &--dragged {
+            cursor: grabbing;
+        }
+    }
+
+    // Les cadres ne font que montrer : la saisie se joue sur la surface, d'après ce qu'on voit.
+    &_layer {
+        position: absolute;
+        padding: 0;
+        border: 1px solid transparent;
+        background: transparent;
+        pointer-events: none;
+
+        // Au survol de l'image, un filet discret montre chaque visuel.
+        .midigen_layers:hover & {
+            border-color: rgba(255, 255, 255, 0.16);
+        }
+
+        .midigen_layers &--over {
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .midigen_layers &--selected,
+        .midigen_layers &:focus-visible {
+            border-color: rgba(255, 255, 255, 0.85);
+            outline: 0; // le filet du cadre suffit
+        }
+    }
+
+    &_layerGrip {
+        position: absolute;
+        width: 22px;
+        height: 22px;
+        transform: translate(-100%, -100%);
+        border-right: 4px solid var(--ink);
+        border-bottom: 4px solid var(--ink);
+        cursor: nwse-resize;
+    }
+
+    &_layerList {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 4px;
+
+        li {
+            display: flex;
+            align-items: stretch;
+            border: 1px solid var(--line-field);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        button {
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            font: inherit;
+            min-width: 28px;
+            min-height: 28px;
+            cursor: pointer;
+
+            &:hover:not(:disabled) {
+                color: var(--ink);
+            }
+
+            &:disabled {
+                opacity: 0.25;
+                cursor: not-allowed;
+            }
+
+            &:focus-visible {
+                outline-offset: -3px;
+            }
+        }
+
+        &_name {
+            flex: 1;
+            min-width: 0;
+            padding: 0 8px;
+            text-align: left;
+            overflow-wrap: anywhere;
+
+            small {
+                margin-left: 4px;
+                opacity: 0.7;
+            }
+
+            &[aria-pressed='true'],
+            &[aria-pressed='true']:hover:not(:disabled) {
+                background: var(--ink);
+                color: var(--bg);
+            }
+        }
     }
 
     &_view {

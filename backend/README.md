@@ -103,4 +103,6 @@ await fetch(`${API_URL}/api/animations`, { method: 'POST', headers: { Authorizat
 
 **Animation** — `title`, `model` (notes, iris, snow, flute, pebbles, bunch, constellation, gemstones), `format` (portrait, carre, paysage), `settings` (réglages du modèle, forme libre), `playback` (palette, headPosition, offset, realBpm, volume, synthEnabled), `tracks` (`{ visible, color }` par piste), `duration`, et les fichiers.
 
-**Montage** — `title`, `format`, `clips` et les fichiers. Un clip : `animation`, `start`, `trimStart`, `duration`, `layer`, `opacity`, `volume`, `fadeIn`, `fadeOut`.
+**Montage** — `title`, `format`, `clips` et les fichiers. Un clip : `animation`, sa place (`x`, `y`, `size`, `format`, `layer`), son apparence (`blend`, `opacity`), son moment (`start`, `end`, `fadeIn`, `fadeOut`) et son `volume`. `trimStart` et `duration` sont réservés.
+
+Le site n'envoie plus la photo ou la vidéo de fond (`background`) : seuls d'anciens visuels en ont une.

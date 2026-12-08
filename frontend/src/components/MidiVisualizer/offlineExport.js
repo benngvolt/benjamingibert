@@ -6,14 +6,7 @@
 // Module isolé, réservé à l'outil privé /midigen — jamais importé par MidiVisualizer.js.
 import { Output, Mp4OutputFormat, BufferTarget, CanvasSource, AudioBufferSource, QUALITY_HIGH } from 'mediabunny';
 import { loadMidiSources, prepareGroups, applyStyling, computeRange } from '../../lib/midi/song';
-import { renderFrame } from '../../lib/midi/renderFrame';
-import { renderIris } from '../../lib/midi/renderIris';
-import { renderSnow } from '../../lib/midi/renderSnow';
-import { renderFlute } from '../../lib/midi/renderFlute';
-import { renderPebbles } from '../../lib/midi/renderPebbles';
-import { renderMountain } from '../../lib/midi/renderMountain';
-import { renderConstellation } from '../../lib/midi/renderConstellation';
-import { renderGemstones } from '../../lib/midi/renderGemstones';
+import { renderVisual, visualTail } from '../../lib/midi/renderVisual';
 import { createFrameReader } from '../../lib/midi/backgroundVideo';
 import { loadCustomShapeImages } from '../../lib/midi/customSprite';
 import { buildSynthGraph, scheduleNote } from '../../lib/midi/synth';
@@ -83,61 +76,12 @@ export async function exportVideoOffline({
     const song = { groups: prepared.groups, notes: prepared.notes, lo: range.lo, hi: range.hi };
     const customImages = customShapeSrcs && customShapeSrcs.length ? await loadCustomShapeImages(customShapeSrcs) : [];
 
-    // Fin d'export : en mode irisation, la vidéo se prolonge jusqu'à ce que l'onde de la dernière note ait
-    // fini de se propager et de s'éteindre (sa durée de vie = « persistance », convertie en temps réel).
-    let tail = 0;
-    if (mode === 'iris' && iris) {
-      let lastOnset = 0;
-      for (const n of song.notes) {
-        const g = song.groups[n.g];
-        if (g.visible && !g.drums && n.time > lastOnset) lastOnset = n.time;
-      }
-      tail = Math.max(0, (lastOnset + iris.life) / (rate || 1) - duration);
-    }
-    if (mode === 'snow' && snow) {
-      // La dernière note a besoin de temps pour s'éteindre (3 × la durée d'extinction choisie).
-      let lastEnd = 0;
-      for (const n of song.notes) {
-        const g = song.groups[n.g];
-        if (g.visible && !g.drums && n.end > lastEnd) lastEnd = n.end;
-      }
-      tail = Math.max(0, (lastEnd + snow.decay * 3) / (rate || 1) - duration);
-    }
-    if (mode === 'flute' && flute) {
-      // Le dernier trait de lumière met un moment à s'éteindre (3 × la persistance choisie).
-      let lastEnd = 0;
-      for (const n of song.notes) {
-        const g = song.groups[n.g];
-        if (g.visible && !g.drums && n.end > lastEnd) lastEnd = n.end;
-      }
-      tail = Math.max(0, (lastEnd + flute.life * 3) / (rate || 1) - duration);
-    }
-    if (mode === 'pebbles' && pebbles) {
-      // La dernière pierre frappée met un moment à s'éteindre.
-      let lastEnd = 0;
-      for (const n of song.notes) {
-        const g = song.groups[n.g];
-        if (g.visible && !g.drums && n.end > lastEnd) lastEnd = n.end;
-      }
-      tail = Math.max(0, (lastEnd + pebbles.life * 2) / (rate || 1) - duration);
-    }
-    if (mode === 'bunch' && bunch) {
-      let lastOnset = 0;
-      for (const n of song.notes) if (song.groups[n.g].visible && n.time > lastOnset) lastOnset = n.time;
-      tail = Math.max(0, (lastOnset + bunch.decay * 4) / (rate || 1) - duration);
-    }
-    if (mode === 'constellation' && constellation) {
-      let lastEnd = 0;
-      for (const n of song.notes) if (song.groups[n.g].visible && n.end > lastEnd) lastEnd = n.end;
-      tail = Math.max(0, (lastEnd + constellation.life * 2) / (rate || 1) - duration);
-    }
-    if (mode === 'gemstones' && gemstones) {
-      // La dernière pierre finit de bouger.
-      let lastEnd = 0;
-      for (const n of song.notes) if (song.groups[n.g].visible && n.end > lastEnd) lastEnd = n.end;
-      tail = Math.max(0, (lastEnd + gemstones.life * 2.5) / (rate || 1) - duration);
-    }
-    const totalDuration = duration + tail;
+    // La vidéo se prolonge jusqu'à ce que la dernière note ait fini de s'éteindre.
+    const settings = {
+      notes: { secondsVisible, noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, shape, tint, spinSpeed },
+      iris, snow, flute, pebbles, bunch, constellation, gemstones,
+    }[mode];
+    const totalDuration = duration + visualTail(mode, song, settings, rate, duration);
 
     const willHaveAudio = !!audioFile || (synthEnabled && hasAudibleNotes(song, tracks));
     // Décodage/rendu de l'audio en parallèle du rendu vidéo (indépendants l'un de l'autre).
@@ -148,13 +92,7 @@ export async function exportVideoOffline({
     const canvas = document.createElement('canvas');
     canvas.width = width; canvas.height = height;
     const ctx = canvas.getContext('2d');
-    const spriteCache = [];
-    const irisCache = {};
-    const snowCache = {};
-    const fluteCache = {};
-    const pebblesCache = {};
-    const bunchCache = {};
-    const gemstonesCache = {};
+    const cache = {};
 
     output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
     const videoSource = new CanvasSource(canvas, { codec: 'avc', quality: QUALITY_HIGH });
@@ -182,41 +120,7 @@ export async function exportVideoOffline({
       const t = elapsedReal * (rate || 1);
       if (video) await video.next();
       const under = video ? { ...backdrop, image: video.image } : backdrop;
-      if (mode === 'iris') {
-        renderIris(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, head: headPosition, ...iris, ...under,
-        }, irisCache);
-      } else if (mode === 'flute') {
-        renderFlute(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...flute, ...under,
-        }, fluteCache);
-      } else if (mode === 'pebbles') {
-        renderPebbles(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t, ...pebbles, ...under,
-        }, pebblesCache);
-      } else if (mode === 'bunch') {
-        renderMountain(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t, ...bunch, ...under,
-        }, bunchCache);
-      } else if (mode === 'constellation') {
-        renderConstellation(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t, ...constellation, ...under,
-        });
-      } else if (mode === 'gemstones') {
-        renderGemstones(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t, ...gemstones, ...under,
-        }, gemstonesCache);
-      } else if (mode === 'snow') {
-        renderSnow(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t, lo: song.lo, hi: song.hi, ...snow, ...under,
-        }, snowCache);
-      } else {
-        renderFrame(ctx, width, height, {
-          groups: song.groups, notes: song.notes, t,
-          lo: song.lo, hi: song.hi, secs: secondsVisible, head: headPosition,
-          size: noteSize, spread, lines, steps, glow, trail, whiteLine, playheadLine, shape, tint, customImages, spin: (spinSpeed || 0) * Math.PI / 180, ...under,
-        }, spriteCache);
-      }
+      renderVisual(ctx, width, height, { mode, song, t, head: headPosition, settings, customImages, backdrop: under }, cache);
       await videoSource.add(elapsedReal, frameDur);
       if (onProgress) onProgress(Math.min(0.9, (i + 1) / totalFrames * 0.9));
     }

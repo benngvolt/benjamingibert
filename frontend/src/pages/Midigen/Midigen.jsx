@@ -6,30 +6,26 @@ import MidiVisualizer from '../../components/MidiVisualizer/MidiVisualizer';
 import { recordCanvas, stopRecording } from '../../components/MidiVisualizer/videoExport';
 import { exportVideoOffline, offlineExportSupported } from '../../components/MidiVisualizer/offlineExport';
 import { PALETTES } from '../../lib/midi/palettes';
-import { loadMidiSources, prepareGroups, applyStyling } from '../../lib/midi/song';
+import { loadMidiSources, prepareGroups, applyStyling, computeRange } from '../../lib/midi/song';
 import { pebblesSVG, pebbleKeys, pebbleLabels } from '../../lib/midi/renderPebbles';
 import { createSynth } from '../../lib/midi/synth';
 import { constellationStars, constellationLinks, frameToSaved } from '../../lib/midi/renderConstellation';
+import { loadCustomShapeImages } from '../../lib/midi/customSprite';
+import { renderVisual } from '../../lib/midi/renderVisual';
 import ConstellationEditor from './ConstellationEditor';
-import { compressVideo, openVideo, closeVideo } from '../../lib/midi/backgroundVideo';
+import { closeVideo } from '../../lib/midi/backgroundVideo';
+import { readBackground, PHOTO_ACCEPTED, VIDEO_ACCEPTED } from '../../lib/midi/readBackground';
+import { useBackdropFile } from './useBackdropFile';
+import { useStageBox } from './useStageBox';
+import Montage from './Montage';
 import ModelPicker from './ModelPicker';
 import Library from './Library';
 import { saveAnimation, downloadFile } from '../../lib/midigenApi';
-import { MODELS, DEFAULTS, irisProps, snowProps } from './models';
+import { MODELS, DEFAULTS, irisProps, snowProps, FORMAT_LABELS, FORMAT_RATIOS, exportDimensions, renderSettings } from './models';
 import { FlowSettings, IrisSettings, SnowSettings, FluteSettings, PebblesSettings, MountainSettings, ConstellationSettings, GemstonesSettings, BackdropSettings } from './ModelSettings';
 import { Section, Slider, Toggle, FilePick, Chips } from './controls';
 
-const FORMAT_LABELS = { portrait: '3:5', carre: '1:1', paysage: '5:3' };
-const FORMAT_RATIOS = { portrait: 3 / 5, carre: 1, paysage: 5 / 3 };
 const MIDI_ACCEPT = '.mid,.midi,audio/midi,audio/x-midi';
-
-// Résolution d'export : le petit côté fait toujours 1080px, l'autre suit le ratio du format.
-const EXPORT_SHORT_SIDE = 1080;
-const exportDimensions = (ratio) => (
-  ratio <= 1
-    ? { width: EXPORT_SHORT_SIDE, height: Math.round(EXPORT_SHORT_SIDE / ratio) }
-    : { width: Math.round(EXPORT_SHORT_SIDE * ratio), height: EXPORT_SHORT_SIDE }
-);
 
 const fmt = (s) => {
   s = Math.max(0, s || 0);
@@ -45,34 +41,6 @@ const sameFiles = (a, b) => a.length === b.length && a.every((file, i) => file =
 // Un fichier chargé : son adresse locale pour l'aperçu, et le fichier lui-même pour l'enregistrement.
 const fileEntry = (file) => ({ id: newId(), name: file.name, url: URL.createObjectURL(file), file });
 const NOTHING_SAVED = { midi: [], shapes: [], audio: null, background: null };
-const PHOTO_ACCEPTED = /\.(jpe?g|png|webp)$/i;
-const PHOTO_MAX_SIDE = 3000;
-const VIDEO_ACCEPTED = /\.(mp4|m4v|mov|webm)$/i;
-const megabytes = (bytes) => (bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0).replace('.', ',') + ' Mo';
-
-// Un fond enregistré : vidéo déjà compressée ou photo.
-const readBackground = async (file) => (
-  VIDEO_ACCEPTED.test(file.name) ? { id: newId(), name: file.name, file, image: await openVideo(file) } : readPhoto(file)
-);
-
-// La photo de fond, réduite une fois pour toutes : une image d'appareil photo serait trop lourde à redessiner.
-async function readPhoto(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const k = Math.min(1, PHOTO_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-    const image = document.createElement('canvas');
-    image.width = Math.max(1, Math.round(img.naturalWidth * k));
-    image.height = Math.max(1, Math.round(img.naturalHeight * k));
-    image.getContext('2d').drawImage(img, 0, 0, image.width, image.height);
-    return { id: newId(), name: file.name, file, image };
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 // Un groupe de réglages : [valeurs, set(clé, valeur), remise à zéro, chargement de réglages enregistrés].
 function useSettings(defaults) {
   const [values, setValues] = useState(defaults);
@@ -112,7 +80,6 @@ function Midigen() {
   const [tracks, setTracks] = useState(null);
 
   const [format, setFormat] = useState('portrait');
-  const [stageBoxSize, setStageBoxSize] = useState(null);
   const [headPosition, setHeadPosition] = useState(0.45);
   const [palette, setPalette] = useState('aube');
   const [customShapes, setCustomShapes] = useState([]);
@@ -125,11 +92,7 @@ function Midigen() {
   const [stars, setStars, resetStars, loadStars] = useSettings(DEFAULTS.constellation);
   const [gemstones, setGemstones, resetGemstones, loadGemstones] = useSettings(DEFAULTS.gemstones);
   const [photo, setPhoto] = useState(null); // le fond : photo ou vidéo
-  const [videoQuality, setVideoQuality] = useState('balanced');
-  const [compressing, setCompressing] = useState(false);
-  const compressionRef = useRef(null); // pour annuler, et ignorer un résultat devenu inutile
   const photoRef = useRef(null);
-  const swapPhotoRef = useRef(null);
   const [framing, setFraming, , loadFraming] = useSettings(DEFAULTS.backdrop);
   const backdrop = useMemo(() => ({ ...framing, image: photo?.image || null }), [framing, photo]);
   const constellation = useMemo(() => ({ ...stars, ...backdrop }), [stars, backdrop]);
@@ -147,6 +110,12 @@ function Midigen() {
   if (picked && picked !== lastMode) setLastMode(picked);
   const mode = picked || lastMode;
   const openModel = (id) => setParams({ modele: id }, { replace: Boolean(picked) });
+  // Le montage reste monté une fois ouvert : on peut aller refaire un visuel et le retrouver tel quel.
+  const montage = params.get('modele') === 'montage';
+  const [montageSeen, setMontageSeen] = useState(montage);
+  if (montage && !montageSeen) setMontageSeen(true);
+  const openMontage = () => setParams({ modele: 'montage' });
+  const [lastSaved, setLastSaved] = useState(null); // le montage se met à jour avec lui
   const [dragging, setDragging] = useState(false);
 
   // Enregistrement : la fenêtre ouverte (« save » ou « library »), l'animation en cours si elle est enregistrée,
@@ -217,37 +186,7 @@ function Midigen() {
     [midiFiles]
   );
 
-  // Calcule la taille exacte (en px) de la zone d'aperçu en JS plutôt qu'en CSS pur (aspect-ratio +
-  // auto-sizing en flexbox a des incohérences connues entre navigateurs, notamment sur Safari, où le
-  // format sélectionné peut ne pas être respecté visuellement malgré un CSS correct).
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    const target = FORMAT_RATIOS[format] || 1;
-    let raf = null;
-    let last = null;
-    const compute = () => {
-      const w = el.clientWidth, h = el.clientHeight;
-      if (!w || !h) return;
-      const boxW = Math.floor(w / h > target ? h * target : w);
-      const boxH = Math.floor(w / h > target ? h : w / target);
-      if (last && last.width === boxW && last.height === boxH) return;
-      last = { width: boxW, height: boxH };
-      setStageBoxSize(last);
-    };
-    compute();
-    // Le calcul est reporté au frame suivant plutôt qu'exécuté directement dans le callback de
-    // ResizeObserver, pour la même raison que dans MidiVisualizer.js (évite tout risque de boucle).
-    const ro = new ResizeObserver(() => {
-      if (raf) cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(compute);
-    });
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, [format]);
+  const stageBoxSize = useStageBox(stageRef, FORMAT_RATIOS[format] || 1);
 
   useEffect(() => { midiFilesRef.current = midiFiles; }, [midiFiles]);
   useEffect(() => { customShapesRef.current = customShapes; }, [customShapes]);
@@ -262,7 +201,6 @@ function Midigen() {
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     customShapesRef.current.forEach((s) => URL.revokeObjectURL(s.url));
     if (clockRafRef.current) cancelAnimationFrame(clockRafRef.current);
-    compressionRef.current?.abort();
     closeVideo(photoRef.current?.image);
   }, []);
 
@@ -424,56 +362,9 @@ function Midigen() {
     setPhoto(next);
   };
 
-  // Lecture et compression prennent du temps : on pose le résultat avec les étoiles telles qu'elles sont alors.
-  useEffect(() => { swapPhotoRef.current = swapPhoto; photoRef.current = photo; });
-
-  const cancelCompression = () => {
-    compressionRef.current?.abort();
-    compressionRef.current = null;
-    setCompressing(false);
-  };
-
-  const handlePhotoFile = async (file) => {
-    const isVideo = VIDEO_ACCEPTED.test(file.name);
-    if (!isVideo && !PHOTO_ACCEPTED.test(file.name)) {
-      setRecInfo('Fond accepté : une photo JPG, PNG ou WebP, ou une vidéo MP4, MOV ou WebM.');
-      return;
-    }
-    if (isVideo && !offlineExportSupported()) {
-      setRecInfo('Ce navigateur ne sait pas compresser la vidéo : essaie avec Chrome.');
-      return;
-    }
-    cancelCompression();
-    const job = new AbortController();
-    compressionRef.current = job;
-    try {
-      if (!isVideo) {
-        const picture = await readPhoto(file);
-        if (compressionRef.current !== job) return;
-        swapPhotoRef.current(picture);
-        setRecInfo('');
-        return;
-      }
-      setCompressing(true);
-      setRecInfo('Compression de la vidéo (0 %)…');
-      const result = await compressVideo(file, videoQuality, {
-        signal: job.signal,
-        onProgress: (p) => { if (!job.signal.aborted) setRecInfo(`Compression de la vidéo (${Math.round(p * 100)} %)…`); },
-      });
-      const image = await openVideo(result.file);
-      if (compressionRef.current !== job) { closeVideo(image); return; }
-      const note = result.kept
-        ? `Vidéo déjà assez légère, gardée telle quelle : ${megabytes(file.size)}.`
-        : `Vidéo compressée : ${megabytes(file.size)} → ${megabytes(result.file.size)}.`;
-      swapPhotoRef.current({ id: newId(), name: result.file.name, file: result.file, image, note });
-      setRecInfo(note);
-    } catch {
-      if (job.signal.aborted) setRecInfo('Compression annulée.');
-      else setRecInfo(isVideo ? 'Impossible de lire cette vidéo : essaie un MP4 (H.264).' : 'Impossible de lire cette image.');
-    } finally {
-      if (compressionRef.current === job || job.signal.aborted) setCompressing(false);
-    }
-  };
+  // La compression prend du temps : le résultat se pose avec les étoiles telles qu'elles sont alors.
+  useEffect(() => { photoRef.current = photo; });
+  const background = useBackdropFile({ onPicked: swapPhoto, onStatus: setRecInfo });
 
   const moveStar = (pitch, position) => setStars('positions', { ...stars.positions, [pitch]: position });
 
@@ -514,7 +405,7 @@ function Midigen() {
     if (audio) handleAudioFile(audio);
     if (svgs.length) handleCustomShapeFiles(svgs);
     const picture = files.find((f) => PHOTO_ACCEPTED.test(f.name) || VIDEO_ACCEPTED.test(f.name));
-    if (picture) handlePhotoFile(picture);
+    if (picture) background.pick(picture);
   };
 
   const handleReady = useCallback(({ duration: d, bpm, groups, pitchCount: pc, soundCount: sc }) => {
@@ -749,9 +640,25 @@ function Midigen() {
     setDialog(view);
   };
 
-  // L'image affichée, réduite, sert de vignette dans la bibliothèque.
-  const makeThumbnail = () => new Promise((resolve) => {
-    const source = canvasRef.current;
+  // La vignette : l'image affichée, réduite. Avec un fond, elle est redessinée sans lui (il n'est pas enregistré).
+  const makeThumbnail = async (settings) => {
+    let source = canvasRef.current;
+    const song = synthSongRef.current;
+    if (photo && song) {
+      const plain = document.createElement('canvas');
+      plain.width = source.width;
+      plain.height = source.height;
+      applyStyling(song.groups, palette, shownTracks);
+      renderVisual(plain.getContext('2d'), plain.width, plain.height, {
+        mode,
+        song: { ...song, ...computeRange(song.groups) },
+        t: currentTime * rate,
+        head: headPosition,
+        settings: renderSettings(mode, settings),
+        customImages: await loadCustomShapeImages(customShapeUrls),
+      }, {});
+      source = plain;
+    }
     const k = Math.min(1, 480 / Math.max(source.width, source.height));
     const small = document.createElement('canvas');
     small.width = Math.max(1, Math.round(source.width * k));
@@ -760,27 +667,34 @@ function Midigen() {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, small.width, small.height);
     ctx.drawImage(source, 0, 0, small.width, small.height);
-    small.toBlob(resolve, 'image/jpeg', 0.86);
-  });
+    return new Promise((resolve) => small.toBlob(resolve, 'image/jpeg', 0.86));
+  };
 
   const handleSave = async ({ title, asNew }) => {
     const id = asNew ? null : current?.id;
     const previous = id ? savedFilesRef.current : NOTHING_SAVED;
+    // La photo ou la vidéo de fond n'est jamais envoyée. Un ancien visuel qui en a une la garde tant qu'on n'y touche pas.
+    const keptBackground = Boolean(previous.background) && photo?.file === previous.background;
     const files = {
       midi: midiFiles.map((f) => f.file),
       shapes: customShapes.map((s) => s.file),
       audio: audioUrl ? audioFileRef.current : null,
-      background: photo ? photo.file : null,
+      background: keptBackground ? previous.background : null,
     };
+    const settings = {
+      ...{ notes: flow, iris: irisValues, snow: snowValues, flute, pebbles, bunch, constellation: stars, gemstones }[mode],
+      ...(keptBackground ? framing : {}),
+    };
+    // Sans la photo, les étoiles se repèrent dans le cadre : elles restent où on les voit.
+    if (mode === 'constellation' && photo && !keptBackground) {
+      const placed = constellationStars(frameRatio, Object.keys(stars.positions).map(Number), constellation);
+      settings.positions = Object.fromEntries(placed.map((star) => [star.pitch, [star.x, star.y]]));
+    }
     const data = {
       title,
       model: mode,
       format,
-      // Le cadrage du fond s'enregistre avec les réglages du modèle (voir handleOpen).
-      settings: {
-        ...{ notes: flow, iris: irisValues, snow: snowValues, flute, pebbles, bunch, constellation: stars, gemstones }[mode],
-        ...(photo ? framing : {}),
-      },
+      settings,
       playback: {
         palette, headPosition, offset, volume, synthEnabled,
         realBpm: midiBpm && realBpm && Math.abs(realBpm - midiBpm) > 1e-6 ? realBpm : null,
@@ -802,27 +716,28 @@ function Midigen() {
       if (files[field]) body.append(field, files[field], files[field].name);
       else data.remove.push(field);
     });
-    const thumbnail = await makeThumbnail();
+    const thumbnail = await makeThumbnail(settings);
     if (thumbnail) body.append('thumbnail', thumbnail, 'vignette.jpg');
     body.append('data', JSON.stringify(data));
 
     const saved = await saveAnimation(id, body);
     savedFilesRef.current = files;
     setCurrent({ id: saved._id, title: saved.title });
-    setRecInfo(`« ${saved.title} » enregistré.`);
+    setLastSaved(saved);
+    setRecInfo(`« ${saved.title} » enregistré${photo && !keptBackground ? ', sans le fond' : ''}.`);
   };
 
   // Remplace tout l'atelier par une animation enregistrée. Renvoie false si on a renoncé.
   const handleOpen = async (saved) => {
     if (canPlay && !window.confirm('Remplacer le visuel en cours ? Ce qui n’est pas enregistré sera perdu.')) return false;
-    const [midi, shapes, audio, background] = await Promise.all([
+    const [midi, shapes, audio, backgroundFile] = await Promise.all([
       Promise.all(saved.midi.map(downloadFile)),
       Promise.all(saved.shapes.map(downloadFile)),
       saved.audio ? downloadFile(saved.audio) : null,
       saved.background ? downloadFile(saved.background) : null,
     ]);
-    const picture = background ? await readBackground(background) : null;
-    cancelCompression();
+    const picture = backgroundFile ? await readBackground(backgroundFile) : null;
+    background.cancel();
     closeVideo(photoRef.current?.image);
 
     midiFilesRef.current.forEach((f) => URL.revokeObjectURL(f.url));
@@ -853,7 +768,7 @@ function Midigen() {
     load[saved.model](Object.fromEntries(entries.filter(([key]) => !(key in DEFAULTS.backdrop))));
     openModel(saved.model);
 
-    savedFilesRef.current = { midi, shapes, audio, background };
+    savedFilesRef.current = { midi, shapes, audio, background: backgroundFile };
     setCurrent({ id: saved._id, title: saved.title });
     setRecInfo('');
     return true;
@@ -867,9 +782,9 @@ function Midigen() {
   const backdropSettings = (
     <BackdropSettings
       v={framing} set={setFraming} open={mode === 'constellation' || Boolean(photo)}
-      photo={photo} onPhoto={handlePhotoFile} onRemovePhoto={() => swapPhoto(null)}
-      videoQuality={videoQuality} setVideoQuality={setVideoQuality}
-      compressing={compressing} onCancelCompression={() => { cancelCompression(); setRecInfo('Compression annulée.'); }}
+      photo={photo} onPhoto={background.pick} onRemovePhoto={() => swapPhoto(null)}
+      videoQuality={background.videoQuality} setVideoQuality={background.setVideoQuality}
+      compressing={background.compressing} onCancelCompression={() => { background.cancel(); setRecInfo('Compression annulée.'); }}
     />
   );
   const noteTotal = trackMeta ? trackMeta.reduce((a, g) => a + g.noteCount, 0) : 0;
@@ -877,17 +792,20 @@ function Midigen() {
 
   return (
     <main
-      className={`midigen${picked ? ' midigen--work' : ''}`}
+      className={`midigen${picked || montage ? ' midigen--work' : ''}`}
       onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragging(false); }}
       onDrop={handleDrop}
     >
       <Helmet>
-        <title>{picked ? `${model.name} — Midigen` : 'Midigen — Benjamin Gibert'}</title>
+        <title>{montage ? 'Montage — Midigen' : picked ? `${model.name} — Midigen` : 'Midigen — Benjamin Gibert'}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
 
-      {!picked && <ModelPicker onPick={openModel} onLibrary={() => openDialog('library')} fileCount={midiFiles.length} />}
+      {!picked && !montage && (
+        <ModelPicker onPick={openModel} onMontage={openMontage} onLibrary={() => openDialog('library')} fileCount={midiFiles.length} />
+      )}
+      {montageSeen && <Montage active={montage} onHome={() => setParams({})} lastSaved={lastSaved} />}
 
       {/* L'atelier reste monté quand on revient au choix : rien n'est rechargé ni perdu. */}
       <div className="midigen_workspace" hidden={!picked}>
@@ -906,7 +824,10 @@ function Midigen() {
             <button type="button" className="midigen_btn midigen_btn--ghost" onClick={() => openDialog('library')} disabled={recording}>
               Mes visuels
             </button>
-            <button type="button" className="midigen_btn" onClick={() => openDialog('save')} disabled={!canPlay || !trackMeta || recording || compressing}>
+            <button type="button" className="midigen_btn midigen_btn--ghost" onClick={openMontage} disabled={recording}>
+              Montage
+            </button>
+            <button type="button" className="midigen_btn" onClick={() => openDialog('save')} disabled={!canPlay || !trackMeta || recording || background.compressing}>
               Enregistrer
             </button>
             <FilePick accept={MIDI_ACCEPT} multiple onFiles={handleMidiFilesAdd}>+ MIDI</FilePick>

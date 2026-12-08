@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MODELS } from './models';
-import { hasToken, logIn, logOut, listAnimations, deleteAnimation, fileUrl } from '../../lib/midigenApi';
+import { hasToken, logIn, logOut, listAnimations, deleteAnimation, listAssemblies, deleteAssembly, fileUrl } from '../../lib/midigenApi';
 
-// Fenêtre d'enregistrement (view « save ») et bibliothèque (view « library »). Connexion demandée au besoin.
+// Fenêtre d'enregistrement (view « save ») et bibliothèques : visuels (« library »), visuels à ajouter à un montage
+// (« add »), montages (« montages »). Connexion demandée au besoin.
 
 const formatDate = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -62,7 +63,7 @@ function SaveForm({ busy, run, current, defaultTitle, onSave, onClose }) {
       <label className="midigen_field">
         <span>Titre</span>
         <input type="text" value={title} maxLength={200} required onChange={(e) => setTitle(e.target.value)} />
-        <small>La vignette est l’image affichée en ce moment.</small>
+        <small>La vignette est l’image affichée en ce moment. Le fond photo ou vidéo n’est pas enregistré.</small>
       </label>
       <button type="submit" className="midigen_btn midigen_btn--primary" disabled={busy || !title.trim()}>
         {current ? 'Mettre à jour' : 'Enregistrer'}
@@ -76,39 +77,71 @@ function SaveForm({ busy, run, current, defaultTitle, onSave, onClose }) {
   );
 }
 
-function List({ busy, run, onOpen, onDeleted, onClose }) {
+const modelName = (item) => MODELS.find((m) => m.id === item.model)?.name;
+const clipCount = (item) => `${item.clips.length} visuel${item.clips.length > 1 ? 's' : ''}`;
+
+// Ce que montre chaque bibliothèque, et ce qu'on peut y faire.
+const VIEWS = {
+  library: {
+    title: 'Mes visuels', list: listAnimations, remove: deleteAnimation, action: 'Ouvrir',
+    detail: (item) => `${modelName(item)} · ${formatDate(item.updatedAt)}${item.audio ? ' · audio' : ''}`,
+    empty: 'Aucun visuel enregistré pour l’instant.',
+    warning: (item) => `Supprimer définitivement « ${item.title} » et ses fichiers ?`,
+  },
+  add: {
+    title: 'Ajouter un visuel', list: listAnimations, action: 'Ajouter', stays: true,
+    detail: (item) => `${modelName(item)} · ${formatDate(item.updatedAt)}${item.audio ? ' · audio' : ''}`,
+    empty: 'Aucun visuel enregistré. Fabrique-en un dans un modèle puis « Enregistrer » : il apparaîtra ici.',
+  },
+  montages: {
+    title: 'Mes montages', list: listAssemblies, remove: deleteAssembly, action: 'Ouvrir',
+    detail: (item) => `${clipCount(item)} · ${formatDate(item.updatedAt)}`,
+    empty: 'Aucun montage enregistré pour l’instant.',
+    warning: (item) => `Supprimer définitivement le montage « ${item.title} » ? Les visuels qu’il assemble sont gardés.`,
+  },
+};
+
+function List({ view, busy, run, onOpen, onDeleted, onClose }) {
   const [items, setItems] = useState(null);
+  const [added, setAdded] = useState({}); // combien de fois chaque visuel a été ajouté
+  const { list, remove: destroy, action, detail, empty, warning, stays } = VIEWS[view];
 
   useEffect(() => {
-    run(async () => setItems(await listAnimations()));
-  }, [run]);
+    run(async () => setItems(await list()));
+  }, [run, list]);
 
-  const open = (item) => run(async () => { if (await onOpen(item)) onClose(); }, 'Chargement…');
+  const open = (item) => run(async () => {
+    if (await onOpen(item) === false) return;
+    if (stays) setAdded((n) => ({ ...n, [item._id]: (n[item._id] || 0) + 1 }));
+    else onClose();
+  }, 'Chargement…');
 
   const remove = (item) => {
-    if (!window.confirm(`Supprimer définitivement « ${item.title} » et ses fichiers ?`)) return;
+    if (!window.confirm(warning(item))) return;
     run(async () => {
-      await deleteAnimation(item._id);
-      setItems((list) => list.filter((a) => a._id !== item._id));
-      onDeleted(item._id);
+      await destroy(item._id);
+      setItems((all) => all.filter((a) => a._id !== item._id));
+      onDeleted?.(item._id);
     });
   };
 
   if (!items) return null;
-  if (!items.length) return <p className="midigen_info">Aucun visuel enregistré pour l’instant.</p>;
+  if (!items.length) return <p className="midigen_info">{empty}</p>;
 
   return (
     <ul className="midigen_library">
       {items.map((item) => (
         <li key={item._id}>
-          <button type="button" className="midigen_library_thumb" disabled={busy} onClick={() => open(item)} aria-label={`Ouvrir ${item.title}`}>
+          <button type="button" className="midigen_library_thumb" disabled={busy} onClick={() => open(item)} aria-label={`${action} ${item.title}`}>
             {item.thumbnail && <img src={fileUrl(item.thumbnail)} alt="" loading="lazy" />}
           </button>
           <strong>{item.title}</strong>
-          <span>{MODELS.find((m) => m.id === item.model)?.name} · {formatDate(item.updatedAt)}{item.audio ? ' · audio' : ''}</span>
+          <span>{detail(item)}</span>
           <div>
-            <button type="button" className="midigen_btn" disabled={busy} onClick={() => open(item)}>Ouvrir</button>
-            <button type="button" className="midigen_btn midigen_btn--ghost" disabled={busy} onClick={() => remove(item)}>Supprimer</button>
+            <button type="button" className="midigen_btn" disabled={busy} onClick={() => open(item)}>
+              {added[item._id] ? `Ajouter (${added[item._id]})` : action}
+            </button>
+            {destroy && <button type="button" className="midigen_btn midigen_btn--ghost" disabled={busy} onClick={() => remove(item)}>Supprimer</button>}
           </div>
         </li>
       ))}
@@ -147,14 +180,14 @@ export default function Library({ view, current, defaultTitle, onSave, onOpen, o
   return (
     <dialog
       ref={dialogRef}
-      className={`midigen_dialog${logged && view === 'library' ? ' midigen_dialog--wide' : ''}`}
-      aria-label={view === 'save' ? 'Enregistrer le visuel' : 'Mes visuels'}
+      className={`midigen_dialog${logged && view !== 'save' ? ' midigen_dialog--wide' : ''}`}
+      aria-label={view === 'save' ? 'Enregistrer' : VIEWS[view].title}
       onClose={onClose}
       onCancel={(e) => { if (busy) e.preventDefault(); }}
     >
       <header>
-        <h2>{!logged ? 'Connexion' : view === 'save' ? 'Enregistrer' : 'Mes visuels'}</h2>
-        {logged && view === 'library' && (
+        <h2>{!logged ? 'Connexion' : view === 'save' ? 'Enregistrer' : VIEWS[view].title}</h2>
+        {logged && view !== 'save' && (
           <button type="button" className="midigen_btn midigen_btn--ghost" onClick={() => { logOut(); setLogged(false); }}>Se déconnecter</button>
         )}
         <button type="button" className="midigen_btn midigen_btn--ghost" onClick={onClose} disabled={Boolean(busy)}>Fermer</button>
@@ -162,7 +195,7 @@ export default function Library({ view, current, defaultTitle, onSave, onOpen, o
 
       {!logged && <LoginForm {...props} onLogged={() => setLogged(true)} />}
       {logged && view === 'save' && <SaveForm {...props} current={current} defaultTitle={defaultTitle} onSave={onSave} />}
-      {logged && view === 'library' && <List {...props} onOpen={onOpen} onDeleted={onDeleted} />}
+      {logged && view !== 'save' && <List key={view} view={view} {...props} onOpen={onOpen} onDeleted={onDeleted} />}
 
       {busy && <p className="midigen_info" role="status">{view === 'save' && logged ? 'Envoi en cours…' : busy}</p>}
       {error && <p className="midigen_error" role="alert">{error}</p>}

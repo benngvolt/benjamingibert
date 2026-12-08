@@ -13,6 +13,26 @@ export const MODELS = [
 
 export const IRIS_MAX_COLORS = 6;
 
+export const FORMAT_LABELS = { portrait: '3:5', carre: '1:1', paysage: '5:3' };
+export const FORMAT_RATIOS = { portrait: 3 / 5, carre: 1, paysage: 5 / 3 };
+
+// Résolution d'export : le petit côté fait toujours 1080px, l'autre suit le ratio du format.
+const EXPORT_SHORT_SIDE = 1080;
+export const exportDimensions = (ratio) => (
+  ratio <= 1
+    ? { width: EXPORT_SHORT_SIDE, height: Math.round(EXPORT_SHORT_SIDE / ratio) }
+    : { width: Math.round(EXPORT_SHORT_SIDE * ratio), height: EXPORT_SHORT_SIDE }
+);
+
+// Les réglages enregistrés d'un modèle, sous la forme qu'attend son moteur de rendu.
+export function renderSettings(mode, saved) {
+  const values = { ...DEFAULTS[mode], ...saved };
+  if (mode === 'iris') return irisProps(values);
+  if (mode === 'snow') return snowProps(values);
+  if (mode === 'notes') return { ...values, spinSpeed: values.spinMode === 'spin' ? values.spinDeg : 0 };
+  return values;
+}
+
 export const DEFAULTS = {
   notes: {
     secondsVisible: 6, noteSize: 1, spread: 0.5, shape: 'circles', tint: 0.35,
