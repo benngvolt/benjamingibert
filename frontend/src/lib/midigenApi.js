@@ -3,7 +3,7 @@
 export const API_URL = import.meta.env.VITE_API_URL
   || (import.meta.env.DEV ? 'http://localhost:3009' : 'https://api111085.benjamingibert.com');
 
-const TOKEN_KEY = 'midigen_token';
+export const TOKEN_KEY = 'midigen_token';
 
 export const hasToken = () => Boolean(localStorage.getItem(TOKEN_KEY));
 export const logOut = () => localStorage.removeItem(TOKEN_KEY);

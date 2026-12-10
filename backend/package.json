@@ -6,7 +6,9 @@
   "scripts": {
     "dev-start": "PORT=3009 node --watch --env-file=./env/.env server.js",
     "start": "node server.js",
-    "create-admin": "node --env-file=./env/.env scripts/createAdminUser.js"
+    "create-admin": "node --env-file=./env/.env scripts/createAdminUser.js",
+    "set-salar-code": "node --env-file=./env/.env scripts/setSalarCode.js",
+    "seed-lyrics": "node --env-file=./env/.env scripts/seedLyrics.js"
   },
   "author": "Benjamin Gibert",
   "license": "ISC",

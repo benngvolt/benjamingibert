@@ -72,9 +72,23 @@ Tout demande `Authorization: Bearer <jeton>`, sauf la connexion, `/api/health` e
 | `POST /api/animations` · `PUT /api/animations/:id` · `DELETE /api/animations/:id` | créer, modifier, supprimer |
 | `GET /api/assemblies` · `GET /api/assemblies/:id` | liste ; un montage avec ses animations complètes |
 | `POST /api/assemblies` · `PUT /api/assemblies/:id` · `DELETE /api/assemblies/:id` | créer, modifier, supprimer |
+| `POST /api/lyrics/access` | code d'accès `{ code }` → `{ token }` (30 jours), 10 essais ratés par 15 min |
+| `GET /api/lyrics` | les paroles de l'album, dans l'ordre : jeton d'accès par code **ou** de connexion |
+| `POST /api/lyrics` · `PUT /api/lyrics/:id` · `DELETE /api/lyrics/:id` | créer, modifier, supprimer : connexion seulement |
 | `/uploads/…` | les fichiers (noms aléatoires : seul qui connaît l'adresse peut les lire) |
 
 Supprimer une animation utilisée dans un montage est refusé (409).
+
+## Paroles de l'album (page /34L4R)
+
+Le code d'accès est enregistré haché dans la base, jamais dans le dépôt. Les paroles ne sont lisibles qu'avec ce code, et modifiables qu'avec le compte administrateur.
+
+```bash
+npm run set-salar-code    # demande le code au clavier (majuscules sans importance)
+npm run seed-lyrics       # une seule fois : crée les 10 morceaux depuis scripts/seed/salar-lyrics.json (hors git)
+```
+
+Comme `create-admin`, ces commandes visent la base de `env/.env`. Les relancer ne duplique rien : `set-salar-code` remplace le code, `seed-lyrics` refuse s'il y a déjà des morceaux.
 
 ## Envoyer des fichiers
 

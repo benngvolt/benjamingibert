@@ -8,6 +8,7 @@ const { UPLOADS_DIR } = require('./config/storage');
 const usersRoutes = require('./routes/users');
 const animationsRoutes = require('./routes/animations');
 const assembliesRoutes = require('./routes/assemblies');
+const lyricsRoutes = require('./routes/lyrics');
 const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
 
 const app = express();
@@ -93,9 +94,22 @@ const loginLimiter = rateLimit({
   message: { error: 'Trop de tentatives, réessayez plus tard.' },
 });
 
+// Même protection pour le code d'accès aux paroles.
+const accessLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method !== 'POST',
+  message: { error: 'Trop de tentatives, réessayez plus tard.' },
+});
+
 app.use('/api/users', loginLimiter, usersRoutes);
 app.use('/api/animations', animationsRoutes);
 app.use('/api/assemblies', assembliesRoutes);
+app.use('/api/lyrics/access', accessLimiter);
+app.use('/api/lyrics', lyricsRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

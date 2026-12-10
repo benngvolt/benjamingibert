@@ -7,6 +7,8 @@ import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
 import { AppProvider } from "./utils/AppContext";
 
 import { HelmetProvider } from "react-helmet-async";
+import SalarGuard from "./pages/Salar/SalarGuard";
+import { EPK_PUBLIC } from "./pages/Salar/salarConfig";
 
 // Lazy-loaded pages (code splitting)
 const Home = lazy(() => import("./pages/Home/Home"));
@@ -16,6 +18,8 @@ const Gemmes = lazy(() => import("./pages/Gemmes/Gemmes"));
 const About = lazy(() => import("./pages/About/About"));
 const Live = lazy(() => import("./pages/Live/Live"));
 const Salar = lazy(() => import("./pages/Salar/Salar"));
+const SalarAccess = lazy(() => import("./pages/Salar/SalarAccess"));
+const SalarLyrics = lazy(() => import("./pages/Salar/SalarLyrics"));
 const Midigen = lazy(() => import("./pages/Midigen/Midigen"));
 
 const container = document.getElementById("root");
@@ -34,7 +38,9 @@ const app = (
               <Route path="/about" element={<About />} />
               <Route path="/live" element={<Live />} />
               <Route path="/midigen" element={<Midigen />} />
-              <Route path="/34L4R" element={<Salar />} />
+              <Route path="/34L4R" element={<SalarAccess />} />
+              <Route path="/34L4R/epk" element={EPK_PUBLIC ? <Salar /> : <SalarGuard><Salar /></SalarGuard>} />
+              <Route path="/34L4R/lyrics" element={<SalarGuard><SalarLyrics /></SalarGuard>} />
             </Routes>
           </Suspense>
         </Router>

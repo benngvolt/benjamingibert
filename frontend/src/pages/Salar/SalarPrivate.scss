@@ -1,0 +1,506 @@
+@use '../../utils/mixins' as *;
+
+@mixin salarButton {
+    padding: 12px 34px;
+    border: 2px solid $salarcolor1;
+    border-radius: 0;
+    background: $salarcolor1;
+    color: $salarcolor3;
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+        background: transparent;
+        color: $salarcolor1;
+        outline: 0;
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+}
+
+// La partie privée de /34L4R (code, menu, paroles) : même charte que la page Salar — sable, indigo,
+// titres en « SpecialFont », texte en Montserrat, bloc sombre pour la lecture.
+.salarPrivate {
+    min-height: 100vh;
+    box-sizing: border-box;
+    padding: 45px 0 90px;
+    background: $salarcolor3;
+    font-family: 'Montserrat';
+    color: white;
+    animation: apparition 1s ease forwards;
+
+    @media only screen and (max-width: $mobileMaxWidth) {
+        padding: 22px 0 45px;
+    }
+
+    &--center {
+        @include Column;
+        align-items: center;
+        justify-content: center;
+        row-gap: 45px;
+        text-align: center;
+    }
+
+    &_title {
+        margin: 0;
+        font-family: 'SpecialFont';
+        font-weight: normal;
+        @include font-size(1);
+        color: $salarcolor1;
+
+        &--small {
+            @include font-size(2);
+        }
+    }
+
+    &_head {
+        @include Row;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 22px 45px;
+        width: 90%;
+        margin: 0 auto 45px;
+    }
+
+    &_error {
+        min-height: 1.4em;
+        margin: 0;
+        text-align: center;
+        @include font-size(5);
+        color: $salarcolor2;
+    }
+
+    &_empty {
+        width: 90%;
+        margin: 45px auto;
+        @include font-size(4);
+        color: $salarcolor1;
+    }
+
+    // La porte : un champ souligné, un bouton plein.
+    &_code {
+        @include Column;
+        align-items: center;
+        row-gap: 22px;
+        width: min(90%, 340px);
+
+        label {
+            font-size: 12px;
+            letter-spacing: 0.28em;
+            text-transform: uppercase;
+            color: $salarcolor1;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px 4px;
+            border: 0;
+            border-bottom: 2px solid $salarcolor1;
+            border-radius: 0;
+            background: transparent;
+            font: inherit;
+            @include font-size(3);
+            letter-spacing: 0.2em;
+            text-align: center;
+            color: $salarcolor1;
+
+            &:focus-visible {
+                outline: 0;
+                border-bottom-color: $salarcolor2;
+            }
+        }
+
+        button {
+            @include salarButton;
+        }
+    }
+}
+
+/*-----------------------------------------------------------
+LE MENU
+-----------------------------------------------------------*/
+
+.salarMenu {
+    @include Column;
+    align-items: center;
+    row-gap: 22px;
+
+    &_item {
+        padding: 4px 0;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: none;
+        font-family: 'Montserrat';
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        text-decoration: none;
+        color: $salarcolor1;
+        cursor: pointer;
+        transition: border-color 0.2s ease, opacity 0.2s ease;
+
+        &:hover,
+        &:focus-visible {
+            border-bottom-color: $salarcolor1;
+            outline: 0;
+        }
+
+        &--current {
+            border-bottom-color: $salarcolor1;
+            cursor: default;
+        }
+
+        &--quiet {
+            font-weight: 400;
+            opacity: 0.6;
+            font-size: 11px;
+        }
+    }
+
+    // Au centre de /34L4R : grand.
+    &--page &_item:not(.salarMenu_item--quiet) {
+        font-family: 'SpecialFont';
+        font-weight: normal;
+        letter-spacing: 0.04em;
+        text-transform: none;
+        @include font-size(2);
+    }
+
+    // En haut des autres pages : sur une ligne.
+    &--bar {
+        @include Row;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 12px 34px;
+    }
+}
+
+/*-----------------------------------------------------------
+LES PAROLES
+-----------------------------------------------------------*/
+
+.salarLyrics {
+    display: grid;
+    grid-template-columns: minmax(180px, 280px) minmax(0, 1fr);
+    gap: 45px;
+    align-items: start;
+    width: 90%;
+    margin: 0 auto;
+
+    @media only screen and (max-width: $mobileMaxWidth) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+    }
+
+    &_list {
+        position: sticky;
+        top: 22px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        @media only screen and (max-width: $mobileMaxWidth) {
+            position: static;
+        }
+    }
+
+    &_track {
+        display: flex;
+        gap: 14px;
+        width: 100%;
+        padding: 9px 0;
+        border: 0;
+        border-bottom: 1px solid rgba($salarcolor1, 0.25);
+        background: none;
+        font: inherit;
+        @include font-size(4);
+        text-align: left;
+        color: $salarcolor1;
+        cursor: pointer;
+        transition: opacity 0.2s ease;
+
+        span {
+            flex: none;
+            width: 2ch;
+            font-size: 0.8em;
+            opacity: 0.55;
+            line-height: 1.7;
+        }
+
+        &:hover,
+        &:focus-visible {
+            outline: 0;
+            opacity: 0.7;
+        }
+
+        &--current {
+            font-weight: 700;
+            opacity: 1;
+        }
+
+        &--empty:not(.salarLyrics_track--current) {
+            font-style: italic;
+            opacity: 0.6;
+        }
+    }
+
+    // Le bloc sombre, comme la bio de la page EPK.
+    &_sheet {
+        box-sizing: border-box;
+        padding: 45px;
+        background: rgb(46, 46, 46);
+        animation: apparition 0.5s ease forwards;
+
+        @media only screen and (max-width: $mobileMaxWidth) {
+            padding: 22px;
+        }
+    }
+
+    &_name {
+        margin: 0 0 34px;
+        font-family: 'SpecialFont';
+        font-weight: normal;
+        @include font-size(1);
+        line-height: 1.1;
+        color: $salarcolor3;
+    }
+
+    &_text,
+    &_comments p {
+        margin: 0;
+        white-space: pre-wrap; // retours à la ligne et retraits du texte, tels qu'écrits
+        tab-size: 3;
+        overflow-wrap: anywhere;
+        @include font-size(4);
+        line-height: 1.7;
+    }
+
+    &_none {
+        margin: 0;
+        @include font-size(4);
+        font-style: italic;
+        opacity: 0.6;
+    }
+
+    // Les commentaires : d'une autre couleur, sous les paroles.
+    &_comments {
+        margin-top: 45px;
+        padding-top: 22px;
+        border-top: 1px solid rgba($salarcolor3, 0.35);
+        color: #a8b0ff;
+
+        h3 {
+            margin: 0 0 12px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.28em;
+            text-transform: uppercase;
+            opacity: 0.8;
+        }
+
+        p {
+            font-style: italic;
+            @include font-size(5);
+        }
+    }
+}
+
+/*-----------------------------------------------------------
+LA MODALE D'ÉDITION
+-----------------------------------------------------------*/
+
+.salarEditor {
+    box-sizing: border-box;
+    width: min(94vw, 960px);
+    max-height: 92vh;
+    padding: 0;
+    border: 0;
+    background: $salarcolor3;
+    font-family: 'Montserrat';
+    color: $salarcolor1;
+    overflow: auto;
+
+    &::backdrop {
+        background: rgba(0, 0, 0, 0.7);
+    }
+
+    &_head {
+        @include Row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 34px;
+        border-bottom: 1px solid rgba($salarcolor1, 0.25);
+
+        h2 {
+            margin: 0;
+            font-family: 'SpecialFont';
+            font-weight: normal;
+            @include font-size(2);
+        }
+
+        button {
+            @include salarButton;
+            padding: 8px 20px;
+        }
+    }
+
+    &_body {
+        display: grid;
+        grid-template-columns: minmax(150px, 240px) minmax(0, 1fr);
+        gap: 34px;
+        padding: 34px;
+
+        @media only screen and (max-width: $mobileMaxWidth) {
+            grid-template-columns: minmax(0, 1fr);
+            padding: 22px;
+        }
+    }
+
+    &_tracks {
+        ol {
+            margin: 0 0 12px;
+            padding: 0;
+            list-style: none;
+        }
+
+        button {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            padding: 8px 0;
+            border: 0;
+            border-bottom: 1px solid rgba($salarcolor1, 0.25);
+            background: none;
+            font: inherit;
+            font-size: 14px;
+            text-align: left;
+            color: inherit;
+            cursor: pointer;
+
+            span {
+                width: 2ch;
+                opacity: 0.55;
+            }
+
+            &[aria-current='true'] {
+                font-weight: 700;
+            }
+
+            &:hover,
+            &:focus-visible {
+                outline: 0;
+                opacity: 0.7;
+            }
+        }
+    }
+
+    &_new {
+        font-weight: 700;
+    }
+
+    &_form,
+    &_login {
+        @include Column;
+        gap: 18px;
+    }
+
+    &_login {
+        max-width: 360px;
+        padding: 34px;
+    }
+
+    label {
+        @include Column;
+        gap: 6px;
+        font-size: 11px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+    }
+
+    input,
+    textarea {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid rgba($salarcolor1, 0.45);
+        border-radius: 0;
+        background: rgba(255, 255, 255, 0.35);
+        font: inherit;
+        font-size: 15px;
+        letter-spacing: normal;
+        text-transform: none;
+        color: $salarcolor1;
+
+        &:focus-visible {
+            outline: 0;
+            border-color: $salarcolor1;
+            background: rgba(255, 255, 255, 0.6);
+        }
+    }
+
+    textarea {
+        resize: vertical;
+        line-height: 1.55;
+        tab-size: 3;
+    }
+
+    &_row {
+        @include Row;
+        gap: 18px;
+    }
+
+    &_number {
+        flex: none;
+        width: 90px;
+    }
+
+    &_grow {
+        flex: 1;
+    }
+
+    &_actions {
+        @include Row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+
+        button {
+            @include salarButton;
+        }
+    }
+
+    // « Supprimer » : en creux, pour ne pas se confondre avec « Enregistrer ».
+    &_actions &_danger {
+        background: transparent;
+        color: $salarcolor2;
+        border-color: $salarcolor2;
+
+        &:hover:not(:disabled),
+        &:focus-visible {
+            background: $salarcolor2;
+            color: $salarcolor3;
+        }
+    }
+
+    &_message {
+        margin: 0;
+        font-size: 13px;
+        color: $salarcolor2;
+    }
+
+    &_login button {
+        @include salarButton;
+        align-self: flex-start;
+    }
+}
