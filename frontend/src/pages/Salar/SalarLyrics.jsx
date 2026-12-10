@@ -79,7 +79,7 @@ export default function SalarLyrics() {
             <article className="salarLyrics_sheet" ref={sheetRef} key={lyric._id}>
               <h2 className="salarLyrics_name">{lyric.title}</h2>
               {lyric.text
-                ? <p className="salarLyrics_text">{lyric.text}</p>
+                ? <p className="salarLyrics_text">{lyric.text.replace(/^[ \t]+/gm, '')}</p>
                 : <p className="salarLyrics_none">Pas de paroles</p>}
               {lyric.comments && (
                 <div className="salarLyrics_comments">

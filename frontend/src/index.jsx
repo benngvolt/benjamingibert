@@ -8,7 +8,6 @@ import { AppProvider } from "./utils/AppContext";
 
 import { HelmetProvider } from "react-helmet-async";
 import SalarGuard from "./pages/Salar/SalarGuard";
-import { EPK_PUBLIC } from "./pages/Salar/salarConfig";
 
 // Lazy-loaded pages (code splitting)
 const Home = lazy(() => import("./pages/Home/Home"));
@@ -39,7 +38,7 @@ const app = (
               <Route path="/live" element={<Live />} />
               <Route path="/midigen" element={<Midigen />} />
               <Route path="/34L4R" element={<SalarAccess />} />
-              <Route path="/34L4R/epk" element={EPK_PUBLIC ? <Salar /> : <SalarGuard><Salar /></SalarGuard>} />
+              <Route path="/34L4R/epk" element={<SalarGuard><Salar /></SalarGuard>} />
               <Route path="/34L4R/lyrics" element={<SalarGuard><SalarLyrics /></SalarGuard>} />
             </Routes>
           </Suspense>

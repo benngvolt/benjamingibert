@@ -13,7 +13,6 @@ export default function LyricsEditor({ onClose, onChange }) {
   const [lyrics, setLyrics] = useState([]);
   const [selected, setSelected] = useState(null); // un identifiant, ou 'new'
   const [form, setForm] = useState(BLANK);
-  const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -31,7 +30,6 @@ export default function LyricsEditor({ onClose, onChange }) {
     const lyric = list.find((l) => l._id === id);
     setSelected(lyric ? id : null);
     setForm(lyric ? toForm(lyric) : BLANK);
-    setDirty(false);
   }, []);
 
   const reload = useCallback(async (id) => {
@@ -45,7 +43,14 @@ export default function LyricsEditor({ onClose, onChange }) {
     if (admin) reload().catch(fail);
   }, [admin, reload, fail]);
 
-  const leave = () => !dirty || window.confirm('Abandonner les modifications en cours ?');
+  // Des modifications non enregistrées : le formulaire diffère du morceau tel qu'il est enregistré. Calculé à chaque
+  // affichage, il ne peut pas rester « bloqué » après un enregistrement.
+  const stored = lyrics.find((l) => l._id === selected);
+  const dirty = selected === 'new'
+    ? Boolean(form.title || form.text || form.comments)
+    : Boolean(stored) && ['order', 'title', 'text', 'comments'].some((field) => form[field] !== toForm(stored)[field]);
+
+  const leave = () => !dirty || window.confirm('Ce morceau a des modifications non enregistrées : elles seront perdues si tu continues. Continuer quand même ?');
 
   const choose = (id) => {
     if (!leave()) return;
@@ -59,12 +64,10 @@ export default function LyricsEditor({ onClose, onChange }) {
     setMessage('');
     setSelected('new');
     setForm({ ...BLANK, order: String(Math.floor(last) + 1) });
-    setDirty(false);
   };
 
   const change = (field) => (e) => {
     setForm((f) => ({ ...f, [field]: e.target.value }));
-    setDirty(true);
   };
 
   const run = async (task) => {
@@ -158,7 +161,7 @@ export default function LyricsEditor({ onClose, onChange }) {
                 <textarea value={form.comments} onChange={change('comments')} rows={5} />
               </label>
               <div className="salarEditor_actions">
-                <button type="submit" disabled={busy || !dirty}>Enregistrer</button>
+                <button type="submit" disabled={busy}>Enregistrer</button>
                 {selected !== 'new' && <button type="button" className="salarEditor_danger" onClick={remove} disabled={busy}>Supprimer</button>}
                 <span className="salarEditor_message" role="status">{message}</span>
               </div>
